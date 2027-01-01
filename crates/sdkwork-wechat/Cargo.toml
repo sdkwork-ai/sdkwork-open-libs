@@ -1,0 +1,28 @@
+[package]
+name = "sdkwork-wechat"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Facade crate re-exporting all SDKWork WeChat Open API domains"
+
+[lib]
+name = "sdkwork_wechat"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-wechat-protocol.workspace = true
+sdkwork-wechat-open-platform.workspace = true
+sdkwork-wechat-miniprogram.workspace = true
+sdkwork-wechat-official-account.workspace = true
+sdkwork-wechat-payment.workspace = true
+sdkwork-wechat-channels.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-wechat-protocol = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

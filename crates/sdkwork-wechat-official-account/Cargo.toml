@@ -1,0 +1,26 @@
+[package]
+name = "sdkwork-wechat-official-account"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "WeChat official account (subscription and service) server API client"
+
+[lib]
+name = "sdkwork_wechat_official_account"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-wechat-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-wechat-protocol = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

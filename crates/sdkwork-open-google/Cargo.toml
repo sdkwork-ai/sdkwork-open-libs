@@ -1,0 +1,32 @@
+[package]
+name = "sdkwork-open-google"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Google open-platform client: OAuth2, service-account JWT, REST APIs, and Google Pay token parsing"
+
+[lib]
+name = "sdkwork_open_google"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rsa.workspace = true
+sha2.workspace = true
+base64.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+rand.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,56 @@
+[package]
+name = "sdkwork-open"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Umbrella facade for all SDKWork open-platform clients"
+
+[lib]
+name = "sdkwork_open"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+sdkwork-open-payment.workspace = true
+sdkwork-open-alipay.workspace = true
+sdkwork-open-weibo.workspace = true
+sdkwork-open-x.workspace = true
+sdkwork-open-meta.workspace = true
+sdkwork-open-google.workspace = true
+sdkwork-open-apple.workspace = true
+sdkwork-wechat.workspace = true
+sdkwork-open-smtp.workspace = true
+sdkwork-open-volcengine.workspace = true
+sdkwork-open-livekit.workspace = true
+sdkwork-open-agora.workspace = true
+sdkwork-open-paypal.workspace = true
+sdkwork-open-stripe.workspace = true
+sdkwork-open-mailgun.workspace = true
+sdkwork-open-postmark.workspace = true
+sdkwork-open-resend.workspace = true
+sdkwork-open-sendgrid.workspace = true
+sdkwork-open-azure.workspace = true
+sdkwork-open-tencentcloud.workspace = true
+sdkwork-open-aliyun.workspace = true
+sdkwork-open-aws.workspace = true
+sdkwork-open-rtc.workspace = true
+sdkwork-open-messaging.workspace = true
+sdkwork-open-storage.workspace = true
+sdkwork-open-cloud.workspace = true
+sdkwork-open-github.workspace = true
+base64.workspace = true
+rsa.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+rand.workspace = true
+
+[lints]
+workspace = true

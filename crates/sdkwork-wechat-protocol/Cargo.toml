@@ -1,0 +1,38 @@
+[package]
+name = "sdkwork-wechat-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Shared protocol primitives for the SDKWork WeChat Open API client"
+
+[lib]
+name = "sdkwork_wechat_protocol"
+path = "src/lib.rs"
+
+[features]
+default = ["reqwest-transport"]
+reqwest-transport = ["sdkwork-open-core/reqwest-transport"]
+test-support = ["sdkwork-open-core/test-support"]
+
+[dependencies]
+sdkwork-open-core.workspace = true
+aes.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+cbc.workspace = true
+hex.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+tokio.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

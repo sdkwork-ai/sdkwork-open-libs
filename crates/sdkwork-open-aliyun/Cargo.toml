@@ -1,0 +1,39 @@
+[package]
+name = "sdkwork-open-aliyun"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Alibaba Cloud open-platform client: RPC signature, OSS, ECS, SMS, and DirectMail"
+
+[lib]
+name = "sdkwork_open_aliyun"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+sdkwork-open-storage.workspace = true
+sdkwork-open-messaging.workspace = true
+sdkwork-open-cloud.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+hmac.workspace = true
+sha1.workspace = true
+md-5.workspace = true
+chrono.workspace = true
+url.workspace = true
+percent-encoding.workspace = true
+hex.workspace = true
+sha2.workspace = true
+sdkwork-open-rtc.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

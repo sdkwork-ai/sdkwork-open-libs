@@ -1,0 +1,27 @@
+[package]
+name = "sdkwork-open-github"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "GitHub OAuth and REST open-platform client"
+
+[lib]
+name = "sdkwork_open_github"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+percent-encoding.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

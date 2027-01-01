@@ -1,0 +1,25 @@
+[package]
+name = "sdkwork-wechat-miniprogram"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "WeChat Mini Program server API client"
+
+[lib]
+name = "sdkwork_wechat_miniprogram"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-wechat-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-wechat-protocol = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

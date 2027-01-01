@@ -1,0 +1,38 @@
+//! GitHub OAuth and REST open-platform client.
+//!
+//! Endpoint metadata, OAuth authorization URL construction, token exchange,
+//! REST request construction, pagination, and response mapping live here so
+//! SDKWork consumers only keep policy, persistence, and domain mapping.
+
+#![warn(missing_docs)]
+
+mod import;
+mod oauth;
+mod public_api;
+mod rest;
+mod types;
+
+/// GitHub repository import client and helpers.
+pub use import::{
+    API_VERSION as GITHUB_API_VERSION, GitHubCommitFile, GitHubImportClient, GitHubTreeEntry,
+    ParsedGitHubRepo, RAW_SOURCE_BASE, parse_repo_url, raw_source_url,
+};
+/// GitHub OAuth client and configuration.
+pub use oauth::{GitHubOAuthClient, GitHubOAuthConfig, OAuthExchangeResult};
+/// GitHub public (unauthenticated) REST client.
+pub use public_api::GitHubPublicApiClient;
+/// GitHub authenticated REST client.
+pub use rest::GitHubRestClient;
+/// GitHub provider response models.
+pub use types::{GitHubApiIssue, GitHubApiOwner, GitHubApiRepository, GitHubApiUser};
+
+/// GitHub API base URL.
+pub const API_BASE: &str = "https://api.github.com";
+/// GitHub OAuth authorization endpoint.
+pub const AUTHORIZE_URL: &str = "https://github.com/login/oauth/authorize";
+/// GitHub OAuth token endpoint.
+pub const TOKEN_URL: &str = "https://github.com/login/oauth/access_token";
+/// Default GitHub OAuth scopes used by SDKWork integrations.
+pub const DEFAULT_SCOPES: &str = "read:user,repo";
+/// User-Agent sent to GitHub APIs.
+pub const USER_AGENT: &str = "sdkwork-open-github/0.4.0";

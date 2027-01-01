@@ -1,0 +1,26 @@
+[package]
+name = "sdkwork-open-smtp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "SMTP email transport adapter for SDKWork open-platform clients"
+
+[lib]
+name = "sdkwork_open_smtp"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+sdkwork-open-messaging.workspace = true
+async-trait.workspace = true
+lettre = { version = "0.11.19", default-features = false, features = ["tokio1-rustls-tls", "smtp-transport", "builder"] }
+tokio.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,25 @@
+[package]
+name = "sdkwork-open-payment"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Common payment domain types and provider trait for SDKWork open-platform integrations"
+
+[lib]
+name = "sdkwork_open_payment"
+path = "src/lib.rs"
+
+[dependencies]
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

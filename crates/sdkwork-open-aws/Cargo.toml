@@ -1,0 +1,35 @@
+[package]
+name = "sdkwork-open-aws"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "AWS open-platform client: SigV4, S3, SES, and EC2 foundations"
+
+[lib]
+name = "sdkwork_open_aws"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+sdkwork-open-storage.workspace = true
+sdkwork-open-messaging.workspace = true
+sdkwork-open-cloud.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+chrono.workspace = true
+url.workspace = true
+percent-encoding.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

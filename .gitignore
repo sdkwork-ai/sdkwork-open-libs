@@ -1,0 +1,35 @@
+/target/
+**/target/
+**/*.rs.bk
+*.pdb
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local tooling and workspace state
+.sdkwork/local/
+.sdkwork/tmp/
+.sdkwork/cache/
+.sdkwork/secrets/
+.sdkwork/manual-backups/
+**/.sdkwork/local/
+**/.sdkwork/tmp/
+**/.sdkwork/cache/
+**/.sdkwork/secrets/
+**/.sdkwork/manual-backups/
+coverage/
+*.log
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.research-*.md

@@ -1,0 +1,30 @@
+[package]
+name = "sdkwork-open-volcengine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Volcengine RTC token and cloud platform foundation"
+
+[lib]
+name = "sdkwork_open_volcengine"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+sdkwork-open-rtc.workspace = true
+async-trait.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

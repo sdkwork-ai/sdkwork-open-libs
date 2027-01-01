@@ -1,0 +1,25 @@
+[package]
+name = "sdkwork-wechat-channels"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "WeChat Video Channels (视频号) API client"
+
+[lib]
+name = "sdkwork_wechat_channels"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-wechat-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-wechat-protocol = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

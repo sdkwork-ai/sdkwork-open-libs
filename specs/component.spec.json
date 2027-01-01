@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-open-libs",
+    "displayName": "SDKWork Open Platform Libraries",
+    "version": "0.4.0",
+    "type": "rust-crate",
+    "root": "sdkwork-open-libs",
+    "domain": "integration",
+    "capability": "open-platform-clients",
+    "surface": "internal",
+    "languages": [
+      "rust"
+    ],
+    "generated": false,
+    "manifests": [
+      "Cargo.toml",
+      "README.md",
+      "AGENTS.md"
+    ]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "RUST_CODE_SPEC.md",
+      "path": "../sdkwork-specs/RUST_CODE_SPEC.md",
+      "purpose": "Rust crate structure, API, tests, and manifest rules."
+    },
+    {
+      "file": "CODE_STYLE_SPEC.md",
+      "path": "../sdkwork-specs/CODE_STYLE_SPEC.md",
+      "purpose": "Authored source structure and export rules."
+    },
+    {
+      "file": "NAMING_SPEC.md",
+      "path": "../sdkwork-specs/NAMING_SPEC.md",
+      "purpose": "Canonical package, crate, and module naming."
+    },
+    {
+      "file": "SECURITY_SPEC.md",
+      "path": "../sdkwork-specs/SECURITY_SPEC.md",
+      "purpose": "Credential handling and cryptographic verification."
+    },
+    {
+      "file": "PAYMENT_SCOPE_SPEC.md",
+      "path": "../sdkwork-specs/PAYMENT_SCOPE_SPEC.md",
+      "purpose": "Payment ownership and merchant scope terminology."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "Verification requirements."
+    },
+    {
+      "file": "DOCUMENTATION_SPEC.md",
+      "path": "../sdkwork-specs/DOCUMENTATION_SPEC.md",
+      "purpose": "Repository documentation canon."
+    },
+    {
+      "file": "OPEN_LIBS_SPEC.md",
+      "path": "../sdkwork-specs/OPEN_LIBS_SPEC.md",
+      "purpose": "Single gateway for third-party open platform capability definitions, provider registry, and consumer integration."
+    },
+    {
+      "file": "WECHAT_OPEN_API_STANDARD.md",
+      "path": "specs/WECHAT_OPEN_API_STANDARD.md",
+      "purpose": "WeChat client architecture, mode, crypto, catalog rules."
+    },
+    {
+      "file": "OPEN_PLATFORM_STANDARD.md",
+      "path": "specs/OPEN_PLATFORM_STANDARD.md",
+      "purpose": "Multi-platform boundaries, auth, signing, payment alignment."
+    }
+  ],
+  "capabilities": [
+    "openplatform.core.transport",
+    "openplatform.core.token",
+    "openplatform.core.oauth.pkce",
+    "openplatform.oauth.registry",
+    "openplatform.oauth.exchange",
+    "openplatform.oauth.identity",
+    "openplatform.oauth.id-token",
+    "openplatform.oauth.wechat-mini-program",
+    "openplatform.oauth.wechat-phone",
+    "payment.paypal",
+    "payment.stripe",
+    "rtc.token.livekit",
+    "rtc.token.tencent",
+    "rtc.token.aliyun",
+    "rtc.token.agora",
+    "messaging.email.mailgun",
+    "messaging.email.postmark",
+    "messaging.email.resend",
+    "messaging.email.sendgrid",
+    "cloud.azure.arm",
+    "cloud.azure.graph",
+    "cloud.azure.blob",
+    "cloud.tencent.ses",
+    "cloud.tencent.sms",
+    "cloud.tencent.cvm",
+    "cloud.tencent.cos",
+    "cloud.aliyun.directmail",
+    "cloud.aliyun.sms",
+    "cloud.aliyun.ecs",
+    "cloud.aliyun.oss",
+    "cloud.aws.ec2",
+    "cloud.aws.ses",
+    "cloud.aws.s3",
+    "cloud.aws.sigv4",
+    "openplatform.payment.common",
+    "wechat.openapi.catalog",
+    "wechat.openapi.miniprogram",
+    "wechat.openapi.official-account",
+    "wechat.openapi.open-platform",
+    "wechat.openapi.channels",
+    "wechat.openapi.payment.direct",
+    "wechat.openapi.payment.partner",
+    "alipay.openapi.oauth",
+    "alipay.openapi.gateway",
+    "alipay.openapi.trade",
+    "alipay.openapi.isv",
+    "weibo.openapi.oauth",
+    "weibo.openapi.statuses",
+    "x.api.oauth2.pkce",
+    "x.api.tweets",
+    "meta.graph",
+    "meta.oauth",
+    "meta.webhook",
+    "meta.instagram",
+    "meta.whatsapp",
+    "google.oauth2",
+    "google.service-account",
+    "google.pay.parse",
+    "apple.sign-in",
+    "apple.app-store-server",
+    "apple.pay",
+    "rtc.token.volcengine",
+    "messaging.email.smtp"
+  ],
+  "contracts": {
+    "layerRole": "sdk-facade",
+    "publicExports": [
+      "sdkwork-open-core",
+      "sdkwork-open-payment",
+      "sdkwork-wechat-protocol",
+      "sdkwork-wechat-open-platform",
+      "sdkwork-wechat-miniprogram",
+      "sdkwork-wechat-official-account",
+      "sdkwork-wechat-payment",
+      "sdkwork-wechat-channels",
+      "sdkwork-wechat",
+      "sdkwork-open-alipay",
+      "sdkwork-open-weibo",
+      "sdkwork-open-x",
+      "sdkwork-open-meta",
+      "sdkwork-open-google",
+      "sdkwork-open-apple",
+      "sdkwork-open",
+      "sdkwork-open-cloud",
+      "sdkwork-open-github",
+      "sdkwork-open-storage",
+      "sdkwork-open-messaging",
+      "sdkwork-open-rtc",
+      "sdkwork-open-aws",
+      "sdkwork-open-aliyun",
+      "sdkwork-open-tencentcloud",
+      "sdkwork-open-azure",
+      "sdkwork-open-sendgrid",
+      "sdkwork-open-resend",
+      "sdkwork-open-postmark",
+      "sdkwork-open-mailgun",
+      "sdkwork-open-stripe",
+      "sdkwork-open-paypal",
+      "sdkwork-open-agora",
+      "sdkwork-open-livekit",
+      "sdkwork-open-volcengine",
+      "sdkwork-open-smtp"
+    ],
+    "providedPorts": [],
+    "requiredPorts": [],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "sdkDependencies": [],
+    "permissionComposition": {},
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [],
+    "events": [],
+    "configKeys": []
+  },
+  "verification": {
+    "commands": [
+      "cargo fmt --all --check",
+      "cargo test --workspace",
+      "cargo clippy --workspace --all-targets -- -D warnings",
+      "node ../sdkwork-specs/tools/check-rust-crate-naming-standard.mjs --root .",
+      "node ../sdkwork-specs/tools/audit-repository-baseline.mjs --root ."
+    ]
+  }
+}

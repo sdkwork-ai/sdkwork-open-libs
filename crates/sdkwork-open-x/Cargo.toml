@@ -1,0 +1,31 @@
+[package]
+name = "sdkwork-open-x"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "X (Twitter) API v2 client: OAuth2 PKCE, bearer tokens, tweets, users, and generic access"
+
+[lib]
+name = "sdkwork_open_x"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+hmac.workspace = true
+sha1.workspace = true
+percent-encoding.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+rand.workspace = true
+
+[lints]
+workspace = true

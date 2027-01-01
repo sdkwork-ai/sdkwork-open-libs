@@ -1,0 +1,30 @@
+[package]
+name = "sdkwork-open-meta"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Meta Graph API client: Facebook Login, Graph API, Instagram, WhatsApp, and webhook verification"
+
+[lib]
+name = "sdkwork_open_meta"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+rand.workspace = true
+
+[lints]
+workspace = true

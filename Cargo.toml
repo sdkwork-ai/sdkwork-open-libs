@@ -1,0 +1,131 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/sdkwork-open-core",
+    "crates/sdkwork-wechat-protocol",
+    "crates/sdkwork-wechat-open-platform",
+    "crates/sdkwork-wechat-miniprogram",
+    "crates/sdkwork-wechat-official-account",
+    "crates/sdkwork-wechat-payment",
+    "crates/sdkwork-wechat-channels",
+    "crates/sdkwork-wechat",
+    "crates/sdkwork-open-alipay",
+    "crates/sdkwork-open-weibo",
+    "crates/sdkwork-open-x",
+    "crates/sdkwork-open-meta",
+    "crates/sdkwork-open-google",
+    "crates/sdkwork-open-apple",
+    "crates/sdkwork-open",
+    "crates/sdkwork-open-payment",
+    "crates/sdkwork-open-smtp",
+    "crates/sdkwork-open-volcengine",
+    "crates/sdkwork-open-livekit",
+    "crates/sdkwork-open-agora",
+    "crates/sdkwork-open-paypal",
+    "crates/sdkwork-open-stripe",
+    "crates/sdkwork-open-mailgun",
+    "crates/sdkwork-open-postmark",
+    "crates/sdkwork-open-resend",
+    "crates/sdkwork-open-sendgrid",
+    "crates/sdkwork-open-azure",
+    "crates/sdkwork-open-tencentcloud",
+    "crates/sdkwork-open-aliyun",
+    "crates/sdkwork-open-aws",
+    "crates/sdkwork-open-rtc",
+    "crates/sdkwork-open-messaging",
+    "crates/sdkwork-open-storage",
+    "crates/sdkwork-open-cloud",
+    "crates/sdkwork-open-github",
+]
+
+[workspace.package]
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.85"
+license = "AGPL-3.0-or-later"
+authors = ["SDKWork"]
+repository = "https://github.com/sdkwork-ai/sdkwork-open-libs"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+panic = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+exit = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+must_use_candidate = "warn"
+module_name_repetitions = "allow"
+
+[workspace.dependencies]
+sdkwork-open-core = { path = "crates/sdkwork-open-core" }
+aes = "0.8"
+aes-gcm = "0.10"
+async-trait = "0.1"
+base64 = "0.22"
+cbc = "0.1"
+hex = "0.4"
+hmac = "0.12"
+md-5 = "0.10"
+chrono = "0.4"
+p256 = { version = "0.13", features = ["ecdsa", "pem", "pkcs8"] }
+percent-encoding = "2.3"
+rand = "0.8"
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+rsa = { version = "0.9", features = ["sha2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+thiserror = "2"
+flate2 = "1.0"
+tokio = { version = "1.52", features = ["macros", "rt-multi-thread", "sync", "time"] }
+url = "2.5"
+sdkwork-wechat-protocol = { path = "crates/sdkwork-wechat-protocol" }
+sdkwork-wechat-open-platform = { path = "crates/sdkwork-wechat-open-platform" }
+sdkwork-wechat-miniprogram = { path = "crates/sdkwork-wechat-miniprogram" }
+sdkwork-wechat-official-account = { path = "crates/sdkwork-wechat-official-account" }
+sdkwork-wechat-payment = { path = "crates/sdkwork-wechat-payment" }
+sdkwork-wechat-channels = { path = "crates/sdkwork-wechat-channels" }
+sdkwork-wechat = { path = "crates/sdkwork-wechat" }
+sdkwork-open-payment = { path = "crates/sdkwork-open-payment" }
+sdkwork-open-smtp = { path = "crates/sdkwork-open-smtp" }
+sdkwork-open-volcengine = { path = "crates/sdkwork-open-volcengine" }
+sdkwork-open-livekit = { path = "crates/sdkwork-open-livekit" }
+sdkwork-open-agora = { path = "crates/sdkwork-open-agora" }
+sdkwork-open-paypal = { path = "crates/sdkwork-open-paypal" }
+sdkwork-open-stripe = { path = "crates/sdkwork-open-stripe" }
+sdkwork-open-mailgun = { path = "crates/sdkwork-open-mailgun" }
+sdkwork-open-postmark = { path = "crates/sdkwork-open-postmark" }
+sdkwork-open-resend = { path = "crates/sdkwork-open-resend" }
+sdkwork-open-sendgrid = { path = "crates/sdkwork-open-sendgrid" }
+sdkwork-open-azure = { path = "crates/sdkwork-open-azure" }
+sdkwork-open-tencentcloud = { path = "crates/sdkwork-open-tencentcloud" }
+sdkwork-open-aliyun = { path = "crates/sdkwork-open-aliyun" }
+sdkwork-open-aws = { path = "crates/sdkwork-open-aws" }
+sdkwork-open-cloud = { path = "crates/sdkwork-open-cloud" }
+sdkwork-open-github = { path = "crates/sdkwork-open-github" }
+sdkwork-open-storage = { path = "crates/sdkwork-open-storage" }
+sdkwork-open-messaging = { path = "crates/sdkwork-open-messaging" }
+sdkwork-open-rtc = { path = "crates/sdkwork-open-rtc" }
+sdkwork-open-alipay = { path = "crates/sdkwork-open-alipay" }
+sdkwork-open-weibo = { path = "crates/sdkwork-open-weibo" }
+sdkwork-open-x = { path = "crates/sdkwork-open-x" }
+sdkwork-open-meta = { path = "crates/sdkwork-open-meta" }
+sdkwork-open-google = { path = "crates/sdkwork-open-google" }
+sdkwork-open-apple = { path = "crates/sdkwork-open-apple" }
+
+[profile.release]
+overflow-checks = true

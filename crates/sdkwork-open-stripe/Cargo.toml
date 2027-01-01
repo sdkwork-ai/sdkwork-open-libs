@@ -1,0 +1,29 @@
+[package]
+name = "sdkwork-open-stripe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Stripe payment API client"
+
+[lib]
+name = "sdkwork_open_stripe"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+url.workspace = true
+hex.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true
