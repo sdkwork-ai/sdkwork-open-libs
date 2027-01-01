@@ -8,6 +8,10 @@
 pub const X_PROFILE_BASE_URL: &str = "https://x.com";
 /// Facebook profile origin.
 pub const FACEBOOK_PROFILE_BASE_URL: &str = "https://www.facebook.com";
+/// X (Twitter) API origin.
+pub const X_API_ORIGIN: &str = "https://api.x.com";
+/// Douyin open-platform API origin.
+pub const DOUYIN_OPEN_API_ORIGIN: &str = "https://open.douyin.com";
 
 /// Display defaults for one social platform link.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

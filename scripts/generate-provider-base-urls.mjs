@@ -32,7 +32,13 @@ const sources = [
     constants: [
       ['X_PROFILE_BASE_URL', 'X_PROFILE_BASE'],
       ['FACEBOOK_PROFILE_BASE_URL', 'FACEBOOK_PROFILE_BASE'],
+      ['X_API_ORIGIN', 'X_API'],
+      ['DOUYIN_OPEN_API_ORIGIN', 'DOUYIN_OPEN_API'],
     ],
+  },
+  {
+    path: path.join(repoRoot, 'crates', 'sdkwork-open-meta', 'src', 'config.rs'),
+    constants: [['DEFAULT_GRAPH_BASE', 'META_GRAPH_BASE']],
   },
   {
     path: path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'model_gateway.rs'),
@@ -52,6 +58,12 @@ const targets = [
   { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-flutter-mobile', 'services', 'share-worker', 'src', 'providerBaseUrls.generated.ts'), language: 'ts' },
   { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-flutter-mobile', 'site', 'share', 'providerBaseUrls.generated.js'), language: 'browser' },
   { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-flutter-mobile', 'app', 'lib', 'generated', 'provider_endpoints.dart'), language: 'dart' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'packages', 'client', 'ui-sdkwork-markets', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'apps', 'plugin-market-generator', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'apps', 'desktop-publisher', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'packages', 'interaction', 'tool-sdkwork-knowledge', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'scripts', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'scripts', 'generated', 'providerBaseUrls.generated.mjs'), language: 'js' },
 ];
 
 function parseConstant(source, name) {

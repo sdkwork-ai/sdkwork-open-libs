@@ -14,6 +14,10 @@ const targets = [
   path.resolve(repoRoot, '..', 'sdkwork-vhtml', 'packages', 'generation', 'src', 'generated', 'modelGatewayEndpoints.ts'),
   path.resolve(repoRoot, '..', 'sdkwork-codebox', 'apps', 'sdkwork-codebox-pc', 'packages', 'sdkwork-codebox-provider', 'src', 'generated', 'modelGatewayEndpoints.ts'),
   path.resolve(repoRoot, '..', 'sdkwork-video-cut', 'apps', 'sdkwork-video-cut-pc', 'packages', 'sdkwork-autocut-types', 'src', 'generated', 'modelGatewayEndpoints.ts'),
+  path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'packages', 'client', 'ui-sdkwork-image-models', 'src', 'generated', 'modelGatewayEndpoints.ts'),
+  path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'packages', 'client', 'ui-sdkwork-video-models', 'src', 'generated', 'modelGatewayEndpoints.ts'),
+  path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'packages', 'client', 'ui-sdkwork-voice-models', 'src', 'generated', 'modelGatewayEndpoints.ts'),
+  path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'packages', 'client', 'ui-sdkwork-music-models', 'src', 'generated', 'modelGatewayEndpoints.ts'),
 ];
 
 function parseConstants(source) {
