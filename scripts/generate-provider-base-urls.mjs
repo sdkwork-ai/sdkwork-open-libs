@@ -70,6 +70,7 @@ const targets = [
   { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'packages', 'interaction', 'tool-sdkwork-knowledge', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
   { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'scripts', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
   { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'scripts', 'generated', 'providerBaseUrls.generated.mjs'), language: 'js' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-xiaozhi-esp32', 'scripts', 'generated', 'provider_base_urls.py'), language: 'python' },
 ];
 
 function parseConstant(source, name) {
@@ -101,6 +102,12 @@ function render(items, language) {
     '// Verify:     node scripts/generate-provider-base-urls.mjs --check',
     '',
   ];
+  if (language === 'python') {
+    const lines = [...header];
+    for (const [name, value] of items) lines.push(`${name} = ${JSON.stringify(value)}`);
+    lines.push('');
+    return lines.join('\n');
+  }
   if (language === 'dart') {
     const lines = [...header, 'class ProviderEndpoints {', '  ProviderEndpoints._();'];
     for (const [name, value] of items) lines.push(`  static const String ${lowerCamel(name)} = ${JSON.stringify(value)};`);
