@@ -36,6 +36,10 @@ pub const WEB_BASE: &str = "https://github.com";
 pub const AUTHORIZE_URL: &str = "https://github.com/login/oauth/authorize";
 /// GitHub OAuth token endpoint.
 pub const TOKEN_URL: &str = "https://github.com/login/oauth/access_token";
+/// GitHub web login page.
+pub const LOGIN_URL: &str = "https://github.com/login";
+/// GitHub device authorization verification page.
+pub const DEVICE_LOGIN_URL: &str = "https://github.com/login/device";
 /// Default GitHub OAuth scopes used by SDKWork integrations.
 pub const DEFAULT_SCOPES: &str = "read:user,repo";
 /// User-Agent sent to GitHub APIs.

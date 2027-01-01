@@ -1,5 +1,5 @@
 // Generates provider base URL metadata for consumer frontends from sdkwork-open-libs.
-// Source of truth: sdkwork-open-github / sdkwork-open-core social metadata.
+// Source of truth: sdkwork-open-github / sdkwork-open-google / sdkwork-open-core / sdkwork-open-model metadata.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,15 +8,43 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const sources = [
   {
     path: path.join(repoRoot, 'crates', 'sdkwork-open-github', 'src', 'lib.rs'),
-    constants: [['API_BASE', 'GITHUB_API_BASE'], ['WEB_BASE', 'GITHUB_WEB_BASE']],
+    constants: [
+      ['API_BASE', 'GITHUB_API_BASE'],
+      ['WEB_BASE', 'GITHUB_WEB_BASE'],
+      ['LOGIN_URL', 'GITHUB_LOGIN_URL'],
+      ['DEVICE_LOGIN_URL', 'GITHUB_DEVICE_LOGIN_URL'],
+      ['AUTHORIZE_URL', 'GITHUB_OAUTH_AUTHORIZE_URL'],
+      ['TOKEN_URL', 'GITHUB_OAUTH_TOKEN_URL'],
+    ],
+  },
+  {
+    path: path.join(repoRoot, 'crates', 'sdkwork-open-google', 'src', 'oauth.rs'),
+    constants: [
+      ['GOOGLE_AUTHORIZE_URL', 'GOOGLE_AUTHORIZE_URL'],
+      ['GOOGLE_ACCOUNTS_ORIGIN', 'GOOGLE_ACCOUNTS_ORIGIN'],
+      ['GOOGLE_TOKEN_URL', 'GOOGLE_TOKEN_URL'],
+      ['GOOGLE_REVOKE_URL', 'GOOGLE_REVOKE_URL'],
+      ['GOOGLE_USERINFO_URL', 'GOOGLE_USERINFO_URL'],
+    ],
   },
   {
     path: path.join(repoRoot, 'crates', 'sdkwork-open-core', 'src', 'social.rs'),
-    constants: [['X_PROFILE_BASE_URL', 'X_PROFILE_BASE']],
+    constants: [
+      ['X_PROFILE_BASE_URL', 'X_PROFILE_BASE'],
+      ['FACEBOOK_PROFILE_BASE_URL', 'FACEBOOK_PROFILE_BASE'],
+    ],
+  },
+  {
+    path: path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'model_gateway.rs'),
+    constants: [['QWEN_CODE_ASSETS_BASE_URL', 'QWEN_CODE_ASSETS_BASE']],
   },
 ];
 const targets = [
-  path.resolve(repoRoot, '..', 'sdkwork-dsh-harness-remote', 'packages', 'app-core', 'src', 'providerBaseUrls.generated.ts'),
+  { path: path.resolve(repoRoot, '..', 'sdkwork-dsh-harness-remote', 'packages', 'app-core', 'src', 'providerBaseUrls.generated.ts'), typescript: true },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-OpenMausBot', 'shared', 'providerBaseUrls.generated.ts'), typescript: true },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-OpenMausBot', 'shared', 'providerBaseUrls.generated.mjs'), typescript: false },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-portal', 'apps', 'sdkwork-birdcoder2-portal-pc', 'packages', 'sdkwork-birdcoder2-portal-pc-core', 'src', 'generated', 'providerBaseUrls.generated.ts'), typescript: true },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-portal', 'apps', 'sdkwork-birdcoder2-portal-pc', 'src', 'generated', 'providerBaseUrls.generated.ts'), typescript: true },
 ];
 
 function parseConstant(source, name) {
@@ -26,12 +54,16 @@ function parseConstant(source, name) {
   return match[1];
 }
 
-function render() {
-  const entries = [];
+function entries() {
+  const result = [];
   for (const source of sources) {
     const text = readFileSync(source.path, 'utf8');
-    for (const [sourceName, outputName] of source.constants) entries.push([outputName, parseConstant(text, sourceName)]);
+    for (const [sourceName, outputName] of source.constants) result.push([outputName, parseConstant(text, sourceName)]);
   }
+  return result;
+}
+
+function render(items, typescript) {
   const lines = [
     '// GENERATED FILE - DO NOT EDIT BY HAND.',
     '// Source of truth: sdkwork-open-libs provider metadata.',
@@ -40,28 +72,28 @@ function render() {
     '',
     'export const PROVIDER_BASE_URLS = {',
   ];
-  for (const [name, value] of entries) lines.push(`  ${name}: ${JSON.stringify(value)},`);
-  lines.push('} as const;', '');
-  return { content: lines.join('\n'), count: entries.length };
+  for (const [name, value] of items) lines.push(`  ${name}: ${JSON.stringify(value)},`);
+  lines.push(typescript ? '} as const;' : '};');
+  lines.push('');
+  return lines.join('\n');
 }
 
 const args = process.argv.slice(2);
-const { content, count } = render();
-if (args.includes('--check')) {
-  for (const target of targets) {
-    if (!existsSync(target) || readFileSync(target, 'utf8') !== content) {
-      console.error(`stale provider base URL catalog: ${target}`);
-      process.exit(1);
-    }
-  }
-  console.log(`provider base URL catalog is current (${count})`);
-} else if (args.includes('--write')) {
-  for (const target of targets) {
-    mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, content);
-  }
-  console.log(`wrote ${targets.length} provider base URL catalogs (${count})`);
-} else {
+if (!args.includes('--write') && !args.includes('--check')) {
   console.error('usage: node scripts/generate-provider-base-urls.mjs --write|--check');
   process.exit(2);
 }
+const items = entries();
+for (const target of targets) {
+  const content = render(items, target.typescript);
+  if (args.includes('--check')) {
+    if (!existsSync(target.path) || readFileSync(target.path, 'utf8') !== content) {
+      console.error(`stale provider base URL catalog: ${target.path}`);
+      process.exit(1);
+    }
+  } else {
+    mkdirSync(path.dirname(target.path), { recursive: true });
+    writeFileSync(target.path, content);
+  }
+}
+console.log(`${args.includes('--check') ? 'checked' : 'wrote'} ${targets.length} provider base URL catalogs (${items.length})`);

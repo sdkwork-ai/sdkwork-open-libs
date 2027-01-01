@@ -6,6 +6,8 @@
 
 /// X (Twitter) profile origin.
 pub const X_PROFILE_BASE_URL: &str = "https://x.com";
+/// Facebook profile origin.
+pub const FACEBOOK_PROFILE_BASE_URL: &str = "https://www.facebook.com";
 
 /// Display defaults for one social platform link.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

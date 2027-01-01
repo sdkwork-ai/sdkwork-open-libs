@@ -30,6 +30,8 @@ pub const VOLCENGINE_ARK_CODING_ANTHROPIC_BASE_URL: &str =
 /// Alibaba Cloud Model Studio Paraformer speech-recognition documentation URL.
 pub const DASHSCOPE_PARAFORMER_STT_DOCS_URL: &str =
     "https://www.alibabacloud.com/help/doc-detail/2869541.html";
+/// Qwen Code installation asset origin.
+pub const QWEN_CODE_ASSETS_BASE_URL: &str = "https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com";
 /// AWS Bedrock runtime endpoint used by the US West (Oregon) preset.
 pub const AWS_BEDROCK_RUNTIME_US_WEST_2_URL: &str =
     "https://bedrock-runtime.us-west-2.amazonaws.com";
@@ -81,6 +83,7 @@ pub const MODEL_GATEWAY_ENDPOINTS: &[(&str, &str)] = &[
         "DASHSCOPE_PARAFORMER_STT_DOCS_URL",
         DASHSCOPE_PARAFORMER_STT_DOCS_URL,
     ),
+    ("QWEN_CODE_ASSETS_BASE_URL", QWEN_CODE_ASSETS_BASE_URL),
 ];
 
 #[cfg(test)]
