@@ -64,6 +64,12 @@ const targets = [
   { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'packages', 'interaction', 'tool-sdkwork-knowledge', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
   { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'scripts', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
   { path: path.resolve(repoRoot, '..', 'sdkwork-daxuedazi', 'scripts', 'generated', 'providerBaseUrls.generated.mjs'), language: 'js' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'packages', 'client', 'ui-sdkwork-markets', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'apps', 'plugin-market-generator', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'apps', 'desktop-publisher', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'packages', 'interaction', 'tool-sdkwork-knowledge', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'scripts', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'scripts', 'generated', 'providerBaseUrls.generated.mjs'), language: 'js' },
 ];
 
 function parseConstant(source, name) {
