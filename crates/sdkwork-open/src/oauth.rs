@@ -743,16 +743,22 @@ async fn exchange_wechat_code(
     code: &str,
     transport: Arc<dyn HttpTransport>,
 ) -> Result<OAuthToken> {
-    let mut query = form_urlencoded::Serializer::new(String::new());
-    query.append_pair("appid", &config.client_id);
-    query.append_pair("secret", &config.client_secret);
-    if config.provider_code == "wechat_mini_program" {
-        query.append_pair("js_code", code);
-    } else {
-        query.append_pair("code", code);
-    }
-    query.append_pair("grant_type", "authorization_code");
-    let url = format!("{}?{}", config.token_endpoint, query.finish());
+    // Scope the serializer so its non-Sync encoding override is dropped
+    // before the first await; otherwise this future is not `Send` and cannot
+    // be used from an axum handler.
+    let query = {
+        let mut query = form_urlencoded::Serializer::new(String::new());
+        query.append_pair("appid", &config.client_id);
+        query.append_pair("secret", &config.client_secret);
+        if config.provider_code == "wechat_mini_program" {
+            query.append_pair("js_code", code);
+        } else {
+            query.append_pair("code", code);
+        }
+        query.append_pair("grant_type", "authorization_code");
+        query.finish().to_owned()
+    };
+    let url = format!("{}?{}", config.token_endpoint, query);
     let request = HttpRequest::new(HttpMethod::Get, url).header("Accept", "application/json");
     let response = transport.send(request).await?;
     let body = response.text_lossy();
@@ -1093,12 +1099,15 @@ async fn qq_identity_claims(
     token: &OAuthToken,
     transport: Arc<dyn HttpTransport>,
 ) -> Result<Value> {
-    let mut openid_url = form_urlencoded::Serializer::new(String::new());
-    openid_url.append_pair("access_token", &token.access_token);
-    openid_url.append_pair("fmt", "json");
+    let openid_url = {
+        let mut query = form_urlencoded::Serializer::new(String::new());
+        query.append_pair("access_token", &token.access_token);
+        query.append_pair("fmt", "json");
+        query.finish()
+    };
     let request = HttpRequest::new(
         HttpMethod::Get,
-        format!("https://graph.qq.com/oauth2.0/me?{}", openid_url.finish()),
+        format!("https://graph.qq.com/oauth2.0/me?{openid_url}"),
     )
     .header("Accept", "application/json");
     let response = transport.send(request).await?;
@@ -1123,15 +1132,15 @@ async fn qq_identity_claims(
         .as_deref()
         .filter(|value| !value.is_empty())
         .unwrap_or("https://graph.qq.com/user/get_user_info");
-    let mut query = form_urlencoded::Serializer::new(String::new());
-    query.append_pair("access_token", &token.access_token);
-    query.append_pair("oauth_consumer_key", &config.client_id);
-    query.append_pair("openid", &openid);
-    let request = HttpRequest::new(
-        HttpMethod::Get,
-        format!("{userinfo_endpoint}?{}", query.finish()),
-    )
-    .header("Accept", "application/json");
+    let query = {
+        let mut query = form_urlencoded::Serializer::new(String::new());
+        query.append_pair("access_token", &token.access_token);
+        query.append_pair("oauth_consumer_key", &config.client_id);
+        query.append_pair("openid", &openid);
+        query.finish()
+    };
+    let request = HttpRequest::new(HttpMethod::Get, format!("{userinfo_endpoint}?{query}"))
+        .header("Accept", "application/json");
     let response = transport.send(request).await?;
     let body = response.text_lossy();
     if !(200..300).contains(&response.status) {
@@ -1220,9 +1229,12 @@ pub async fn exchange_wechat_mini_program_phone_number(
         None => default_transport()?,
     };
     let base = api_base.trim_end_matches('/');
-    let mut query = form_urlencoded::Serializer::new(String::new());
-    query.append_pair("access_token", access_token);
-    let url = format!("{base}/wxa/business/getuserphonenumber?{}", query.finish());
+    let query = {
+        let mut query = form_urlencoded::Serializer::new(String::new());
+        query.append_pair("access_token", access_token);
+        query.finish()
+    };
+    let url = format!("{base}/wxa/business/getuserphonenumber?{query}");
     let body = serde_json::json!({ "code": phone_code });
     let request = HttpRequest::new(HttpMethod::Post, url)
         .header("Accept", "application/json")
@@ -1463,6 +1475,38 @@ mod tests {
 
     fn mock() -> Arc<MockTransport> {
         Arc::new(MockTransport::new())
+    }
+
+    /// Form serializers override the encoding callback with a non-`Sync`
+    /// trait object. Any serializer kept alive across an await would make the
+    /// returned future non-`Send` and break every axum handler that calls it.
+    #[test]
+    fn oauth_exchange_and_identity_futures_are_send() {
+        fn assert_send<T: Send>(_: T) {}
+        let transport = mock();
+        for provider in ["wechat", "wechat_mini_program", "google", "qq"] {
+            let config = OAuthClientConfig::new(provider, "client", "secret").expect("config");
+            let token = OAuthToken::default();
+            assert_send(exchange_authorization_code_with_transport(
+                &config,
+                "code",
+                "https://app.example.com/cb",
+                None,
+                transport.clone(),
+            ));
+            assert_send(identity_claims_with_transport(
+                &config,
+                &token,
+                transport.clone(),
+            ));
+            assert_send(exchange_wechat_mini_program_code(&config, "js-code"));
+            assert_send(exchange_wechat_mini_program_phone_number(
+                "token",
+                "phone-code",
+                "https://api.weixin.qq.com",
+                Some(transport.clone()),
+            ));
+        }
     }
 
     #[test]

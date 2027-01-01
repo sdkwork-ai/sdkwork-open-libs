@@ -10,6 +10,7 @@ pub mod error;
 pub mod multipart;
 pub mod oauth;
 pub mod query;
+pub mod social;
 pub mod token;
 pub mod transport;
 pub mod webhook;

@@ -46,12 +46,16 @@ pub use sdkwork_open_cloud as cloud;
 pub use sdkwork_open_core::{Error, HttpMethod, HttpRequest, HttpResponse, HttpTransport, Result};
 /// GitHub OAuth and REST client.
 pub use sdkwork_open_github as github;
+/// Huawei Cloud AppStage knowledge protocol helpers.
+pub use sdkwork_open_huawei as huawei;
 /// LiveKit RTC token adapter.
 pub use sdkwork_open_livekit as livekit;
 /// Mailgun email adapter.
 pub use sdkwork_open_mailgun as mailgun;
 /// Email/SMS messaging capability contracts.
 pub use sdkwork_open_messaging as messaging;
+/// Model-provider gateway endpoint metadata.
+pub use sdkwork_open_model as model;
 /// PayPal Orders client.
 pub use sdkwork_open_paypal as paypal;
 /// Postmark email adapter.

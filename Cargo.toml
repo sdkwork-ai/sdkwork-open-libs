@@ -36,6 +36,8 @@ members = [
     "crates/sdkwork-open-storage",
     "crates/sdkwork-open-cloud",
     "crates/sdkwork-open-github",
+    "crates/sdkwork-open-huawei",
+    "crates/sdkwork-open-model",
 ]
 
 [workspace.package]
@@ -117,6 +119,8 @@ sdkwork-open-aliyun = { path = "crates/sdkwork-open-aliyun" }
 sdkwork-open-aws = { path = "crates/sdkwork-open-aws" }
 sdkwork-open-cloud = { path = "crates/sdkwork-open-cloud" }
 sdkwork-open-github = { path = "crates/sdkwork-open-github" }
+sdkwork-open-huawei = { path = "crates/sdkwork-open-huawei" }
+sdkwork-open-model = { path = "crates/sdkwork-open-model" }
 sdkwork-open-storage = { path = "crates/sdkwork-open-storage" }
 sdkwork-open-messaging = { path = "crates/sdkwork-open-messaging" }
 sdkwork-open-rtc = { path = "crates/sdkwork-open-rtc" }

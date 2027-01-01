@@ -7,7 +7,8 @@ use sdkwork_wechat_protocol::{Query, Result, WechatApp};
 
 use crate::OfficialAccountKind;
 
-const CUSTOM_SEND_PATH: &str = "/cgi-bin/message/custom/send";
+/// Customer-service message send path.
+pub const CUSTOM_SEND_PATH: &str = "/cgi-bin/message/custom/send";
 const CUSTOM_TYPING_PATH: &str = "/cgi-bin/message/custom/typing";
 const TEMPLATE_SEND_PATH: &str = "/cgi-bin/message/template/send";
 const SUBSCRIBE_SEND_PATH: &str = "/cgi-bin/message/template/subscribe";

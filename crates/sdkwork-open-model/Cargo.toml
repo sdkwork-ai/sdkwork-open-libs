@@ -1,0 +1,20 @@
+[package]
+name = "sdkwork-open-model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Model-provider gateway endpoint metadata"
+
+[lib]
+name = "sdkwork_open_model"
+path = "src/lib.rs"
+
+[dependencies]
+
+[dev-dependencies]
+
+[lints]
+workspace = true

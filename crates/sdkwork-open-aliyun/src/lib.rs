@@ -4,8 +4,12 @@
 
 /// Alibaba Cloud CDN usage query client.
 pub mod cdn;
+/// Alibaba Cloud DNS RPC request construction.
+pub mod dns;
 /// Alibaba Cloud RTC OpenAPI query request construction.
 pub mod rtc_open_api;
+/// Alibaba Cloud Intelligent Speech endpoint metadata.
+pub mod tts;
 
 /// Alibaba Cloud ACS V3 request signing.
 pub mod acs3;
@@ -91,6 +95,54 @@ fn hmac_sha1_base64(key: &[u8], data: &[u8]) -> String {
     STANDARD.encode(hmac_sha1(key, data))
 }
 
+/// Builds an Aliyun POP RPC signed GET URL for one action.
+///
+/// The caller supplies the timestamp and nonce so retries and deterministic
+/// tests do not depend on the host clock.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn signed_rpc_get_url(
+    base_url: &str,
+    version: &str,
+    credentials: &AliyunCredentials,
+    action: &str,
+    params: &[(String, String)],
+    timestamp: &str,
+    nonce: &str,
+) -> String {
+    let mut all = BTreeMap::new();
+    all.insert("Action".to_string(), action.to_string());
+    all.insert("Version".to_string(), version.to_string());
+    all.insert("Format".to_string(), "JSON".to_string());
+    all.insert("AccessKeyId".to_string(), credentials.access_key_id.clone());
+    all.insert("SignatureMethod".to_string(), "HMAC-SHA1".to_string());
+    all.insert("Timestamp".to_string(), timestamp.to_string());
+    all.insert("SignatureVersion".to_string(), "1.0".to_string());
+    all.insert("SignatureNonce".to_string(), nonce.to_string());
+    if let Some(token) = &credentials.security_token {
+        all.insert("SecurityToken".to_string(), token.clone());
+    }
+    for (key, value) in params {
+        all.insert(key.clone(), value.clone());
+    }
+    let canonical = all
+        .iter()
+        .map(|(key, value)| format!("{}={}", percent(key), percent(value)))
+        .collect::<Vec<_>>()
+        .join("&");
+    let string_to_sign = format!("GET&%2F&{}", percent(&canonical));
+    let signature = hmac_sha1_base64(
+        format!("{}&", credentials.access_key_secret).as_bytes(),
+        string_to_sign.as_bytes(),
+    );
+    format!(
+        "{}/?{}&Signature={}",
+        base_url.trim_end_matches('/'),
+        canonical,
+        percent(&signature)
+    )
+}
+
 /// Alibaba Cloud POP RPC client (SMS, ECS, DirectMail).
 #[derive(Clone)]
 pub struct AliyunRpcClient {
@@ -133,45 +185,16 @@ impl AliyunRpcClient {
     ///
     /// Returns transport, configuration, or provider errors.
     pub async fn call(&self, action: &str, params: &[(String, String)]) -> Result<Value> {
-        let mut all = BTreeMap::new();
-        all.insert("Action".to_string(), action.to_string());
-        all.insert("Version".to_string(), self.version.clone());
-        all.insert("Format".to_string(), "JSON".to_string());
-        all.insert(
-            "AccessKeyId".to_string(),
-            self.credentials.access_key_id.clone(),
-        );
-        all.insert("SignatureMethod".to_string(), "HMAC-SHA1".to_string());
-        all.insert(
-            "Timestamp".to_string(),
-            Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
-        );
-        all.insert("SignatureVersion".to_string(), "1.0".to_string());
-        all.insert(
-            "SignatureNonce".to_string(),
-            format!("sdkwork-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)),
-        );
-        if let Some(token) = &self.credentials.security_token {
-            all.insert("SecurityToken".to_string(), token.clone());
-        }
-        for (key, value) in params {
-            all.insert(key.clone(), value.clone());
-        }
-        let canonical = all
-            .iter()
-            .map(|(key, value)| format!("{}={}", percent(key), percent(value)))
-            .collect::<Vec<_>>()
-            .join("&");
-        let string_to_sign = format!("GET&%2F&{}", percent(&canonical));
-        let signature = hmac_sha1_base64(
-            format!("{}&", self.credentials.access_key_secret).as_bytes(),
-            string_to_sign.as_bytes(),
-        );
-        let url = format!(
-            "{}/?{}&Signature={}",
-            self.endpoint,
-            canonical,
-            percent(&signature)
+        let timestamp = Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+        let nonce = format!("sdkwork-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0));
+        let url = signed_rpc_get_url(
+            &self.endpoint,
+            &self.version,
+            &self.credentials,
+            action,
+            params,
+            &timestamp,
+            &nonce,
         );
         let response = self
             .transport
@@ -208,6 +231,9 @@ impl AliyunRpcClient {
     }
 }
 
+/// Aliyun SMS API endpoint.
+pub const ALIYUN_SMS_ENDPOINT: &str = "https://dysmsapi.aliyuncs.com";
+
 /// Aliyun SMS client (Dysmsapi).
 #[derive(Clone)]
 pub struct AliyunSmsClient {
@@ -219,12 +245,7 @@ impl AliyunSmsClient {
     #[must_use]
     pub fn new(credentials: AliyunCredentials, transport: Arc<dyn HttpTransport>) -> Self {
         Self {
-            client: AliyunRpcClient::new(
-                "https://dysmsapi.aliyuncs.com",
-                "2017-05-25",
-                credentials,
-                transport,
-            ),
+            client: AliyunRpcClient::new(ALIYUN_SMS_ENDPOINT, "2017-05-25", credentials, transport),
         }
     }
 

@@ -5,16 +5,18 @@ use std::sync::Arc;
 
 use sdkwork_wechat_protocol::token::{AccessToken, AccessTokenProvider};
 use sdkwork_wechat_protocol::{
-    AppCredentials, Error, Query, Result, WechatApi, WechatApp, WechatConfig, WechatTransport,
+    AppCredentials, Error, Query, Result, StaticTokenProvider, WechatApi, WechatApp, WechatConfig,
+    WechatTransport,
 };
 use url::form_urlencoded;
 
 use crate::models::{
     AuthorizationInfo, AuthorizerInfoResponse, AuthorizerListResponse, AuthorizerOption,
-    PreAuthCode, QueryAuthResponse, SetAuthorizerOptionResponse,
+    AuthorizerTokenResponse, PreAuthCode, QueryAuthResponse, SetAuthorizerOptionResponse,
 };
 use crate::token::{
-    AuthorizerTokenProvider, ComponentTokenProvider, ComponentVerifyTicketProvider,
+    AUTHORIZER_TOKEN_PATH, AuthorizerTokenProvider, ComponentTokenProvider,
+    ComponentVerifyTicketProvider, StaticVerifyTicketProvider,
 };
 
 /// PC authorization entry page.
@@ -22,13 +24,58 @@ pub const PC_AUTHORIZATION_PAGE: &str = "https://mp.weixin.qq.com/cgi-bin/compon
 /// Mobile authorization entry page.
 pub const MOBILE_AUTHORIZATION_PAGE: &str = "https://open.weixin.qq.com/wxaopen/safe/bindcomponent";
 
-const START_PUSH_TICKET_PATH: &str = "/cgi-bin/component/api_start_push_ticket";
-const PRE_AUTH_CODE_PATH: &str = "/cgi-bin/component/api_create_preauthcode";
-const QUERY_AUTH_PATH: &str = "/cgi-bin/component/api_query_auth";
-const AUTHORIZER_INFO_PATH: &str = "/cgi-bin/component/api_get_authorizer_info";
-const AUTHORIZER_LIST_PATH: &str = "/cgi-bin/component/api_get_authorizer_list";
-const GET_AUTHORIZER_OPTION_PATH: &str = "/cgi-bin/component/get_authorizer_option";
-const SET_AUTHORIZER_OPTION_PATH: &str = "/cgi-bin/component/set_authorizer_option";
+/// Component verification-ticket push restart path.
+pub const START_PUSH_TICKET_PATH: &str = "/cgi-bin/component/api_start_push_ticket";
+/// Pre-authorization code creation path.
+pub const PRE_AUTH_CODE_PATH: &str = "/cgi-bin/component/api_create_preauthcode";
+/// Authorization code exchange path.
+pub const QUERY_AUTH_PATH: &str = "/cgi-bin/component/api_query_auth";
+/// Authorizer information read path.
+pub const AUTHORIZER_INFO_PATH: &str = "/cgi-bin/component/api_get_authorizer_info";
+/// Authorizer list read path.
+pub const AUTHORIZER_LIST_PATH: &str = "/cgi-bin/component/api_get_authorizer_list";
+/// Authorizer option read path.
+pub const GET_AUTHORIZER_OPTION_PATH: &str = "/cgi-bin/component/get_authorizer_option";
+/// Authorizer option write path.
+pub const SET_AUTHORIZER_OPTION_PATH: &str = "/cgi-bin/component/set_authorizer_option";
+
+/// Builds the PC authorization entry URL for a component app.
+#[must_use]
+pub fn pc_authorization_url(
+    component_app_id: &str,
+    pre_auth_code: &str,
+    redirect_uri: &str,
+    auth_type: Option<&str>,
+) -> String {
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    query.append_pair("component_appid", component_app_id);
+    query.append_pair("pre_auth_code", pre_auth_code);
+    query.append_pair("redirect_uri", redirect_uri);
+    if let Some(auth_type) = auth_type {
+        query.append_pair("auth_type", auth_type);
+    }
+    format!("{PC_AUTHORIZATION_PAGE}?{}", query.finish())
+}
+
+/// Builds the mobile authorization entry URL for a component app.
+#[must_use]
+pub fn mobile_authorization_url(
+    component_app_id: &str,
+    pre_auth_code: &str,
+    redirect_uri: &str,
+    auth_type: Option<&str>,
+) -> String {
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    query.append_pair("action", "bindcomponent");
+    query.append_pair("no_scan", "1");
+    query.append_pair("component_appid", component_app_id);
+    query.append_pair("pre_auth_code", pre_auth_code);
+    query.append_pair("redirect_uri", redirect_uri);
+    if let Some(auth_type) = auth_type {
+        query.append_pair("auth_type", auth_type);
+    }
+    format!("{MOBILE_AUTHORIZATION_PAGE}?{}", query.finish())
+}
 
 /// Third-party platform client (service-provider mode).
 #[derive(Clone)]
@@ -38,6 +85,7 @@ pub struct OpenPlatformClient {
     transport: Arc<dyn WechatTransport>,
     config: WechatConfig,
     component_token_provider: Arc<ComponentTokenProvider>,
+    explicit_component_token: Option<String>,
 }
 
 impl fmt::Debug for OpenPlatformClient {
@@ -76,6 +124,37 @@ impl OpenPlatformClient {
             transport,
             config,
             component_token_provider: provider,
+            explicit_component_token: None,
+        }
+    }
+
+    /// Creates a client that always uses the supplied component access token.
+    ///
+    /// Use this for callers that persist and refresh the component token outside the client.
+    #[must_use]
+    pub fn with_component_access_token(
+        component_app_id: impl Into<String>,
+        component_access_token: impl Into<String>,
+        transport: Arc<dyn WechatTransport>,
+        config: WechatConfig,
+    ) -> Self {
+        let component_app_id = component_app_id.into();
+        let ticket_provider = Arc::new(StaticVerifyTicketProvider::new(""));
+        let provider = Arc::new(ComponentTokenProvider::new(
+            component_app_id.clone(),
+            String::new(),
+            ticket_provider,
+            transport.clone(),
+            config.base_url.clone(),
+            config.token_refresh_lead,
+        ));
+        Self {
+            component_app_id,
+            component_app_secret: String::new(),
+            transport,
+            config,
+            component_token_provider: provider,
+            explicit_component_token: Some(component_access_token.into()),
         }
     }
 
@@ -117,6 +196,9 @@ impl OpenPlatformClient {
     /// Returns the component-token provider as a trait object.
     #[must_use]
     pub fn component_token_provider(&self) -> Arc<dyn AccessTokenProvider> {
+        if let Some(token) = &self.explicit_component_token {
+            return Arc::new(StaticTokenProvider::new(token.clone()));
+        }
         self.component_token_provider.clone()
     }
 
@@ -132,12 +214,15 @@ impl OpenPlatformClient {
         WechatApi::with_config(
             self.transport.clone(),
             self.config.clone(),
-            Some(self.component_token_provider.clone()),
+            Some(self.component_token_provider()),
         )
     }
 
     /// Fetches (or reuses) the component access token.
     pub async fn component_access_token(&self) -> Result<AccessToken> {
+        if let Some(token) = &self.explicit_component_token {
+            return Ok(AccessToken::static_token(token.clone()));
+        }
         self.component_token_provider.access_token().await
     }
 
@@ -170,6 +255,22 @@ impl OpenPlatformClient {
         });
         self.component_api()
             .post(QUERY_AUTH_PATH, Query::new(), &body)
+            .await
+    }
+
+    /// Refreshes one authorizer token from its stored refresh token.
+    pub async fn refresh_authorizer_token(
+        &self,
+        authorizer_app_id: &str,
+        authorizer_refresh_token: &str,
+    ) -> Result<AuthorizerTokenResponse> {
+        let body = serde_json::json!({
+            "component_appid": self.component_app_id,
+            "authorizer_appid": authorizer_app_id,
+            "authorizer_refresh_token": authorizer_refresh_token,
+        });
+        self.component_api()
+            .post(AUTHORIZER_TOKEN_PATH, Query::new(), &body)
             .await
     }
 
@@ -359,14 +460,12 @@ impl OpenPlatformClient {
         redirect_uri: &str,
         auth_type: Option<&str>,
     ) -> Result<String> {
-        let mut query = form_urlencoded::Serializer::new(String::new());
-        query.append_pair("component_appid", &self.component_app_id);
-        query.append_pair("pre_auth_code", pre_auth_code);
-        query.append_pair("redirect_uri", redirect_uri);
-        if let Some(auth_type) = auth_type {
-            query.append_pair("auth_type", auth_type);
-        }
-        Ok(format!("{PC_AUTHORIZATION_PAGE}?{}", query.finish()))
+        Ok(pc_authorization_url(
+            &self.component_app_id,
+            pre_auth_code,
+            redirect_uri,
+            auth_type,
+        ))
     }
 
     /// Builds the mobile authorization entry URL.
@@ -380,15 +479,11 @@ impl OpenPlatformClient {
         redirect_uri: &str,
         auth_type: Option<&str>,
     ) -> Result<String> {
-        let mut query = form_urlencoded::Serializer::new(String::new());
-        query.append_pair("action", "bindcomponent");
-        query.append_pair("no_scan", "1");
-        query.append_pair("component_appid", &self.component_app_id);
-        query.append_pair("pre_auth_code", pre_auth_code);
-        query.append_pair("redirect_uri", redirect_uri);
-        if let Some(auth_type) = auth_type {
-            query.append_pair("auth_type", auth_type);
-        }
-        Ok(format!("{MOBILE_AUTHORIZATION_PAGE}?{}", query.finish()))
+        Ok(mobile_authorization_url(
+            &self.component_app_id,
+            pre_auth_code,
+            redirect_uri,
+            auth_type,
+        ))
     }
 }

@@ -153,3 +153,82 @@ async fn generic_api_executor_reaches_catalog_endpoint() -> Result<()> {
     assert!(request.url.contains("/wxa/getwxadevinfo"));
     Ok(())
 }
+
+#[tokio::test]
+async fn release_sends_explicit_empty_object_and_raw_operations_preserve_payloads() -> Result<()> {
+    let transport = Arc::new(MockTransport::new());
+    transport.push_json(&serde_json::json!({"errcode":0,"errmsg":"ok"}))?;
+    transport.push_json(&serde_json::json!({"errcode":0,"errmsg":"ok"}))?;
+    transport.push_json(&serde_json::json!({"auditid":"audit-1"}))?;
+    transport.push_json(&serde_json::json!({"status":2}))?;
+    let client = MiniProgramClient::new(direct_app(transport.clone()));
+    client.operations().release_code().await?;
+    client
+        .operations()
+        .commit_code_raw(&serde_json::json!({
+            "template_id": "tpl-1",
+            "ext_json": "{}",
+            "user_version": "1.0.0",
+            "user_desc": "build"
+        }))
+        .await?;
+    let audit = client
+        .operations()
+        .submit_audit_raw(&serde_json::json!({
+            "item_list": [{"address":"pages/index"}],
+            "feedback_info": "first release"
+        }))
+        .await?;
+    assert_eq!(audit["auditid"], "audit-1");
+    let status = client.operations().get_audit_status_raw("audit-1").await?;
+    assert_eq!(status["status"], 2);
+    let requests = transport.requests();
+    assert!(requests[0].url.contains("/wxa/release"));
+    let release_body: Value =
+        serde_json::from_slice(&requests[0].body.clone().unwrap_or_default())?;
+    assert_eq!(release_body, serde_json::json!({}));
+    assert!(requests[1].url.contains("/wxa/commit"));
+    assert!(requests[2].url.contains("/wxa/submit_audit"));
+    assert!(requests[3].url.contains("/wxa/get_auditstatus"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn rollback_scopes_domain_and_privacy_operations_post_expected_bodies() -> Result<()> {
+    let transport = Arc::new(MockTransport::new());
+    transport.push_json(&serde_json::json!({"version_list":[]}))?;
+    transport.push_json(&serde_json::json!({"errcode":0,"errmsg":"ok"}))?;
+    transport.push_json(&serde_json::json!({"errcode":0,"errmsg":"ok"}))?;
+    let client = MiniProgramClient::new(direct_app(transport.clone()));
+    client
+        .operations()
+        .revert_code_release_to(Some("v1"))
+        .await?;
+    client
+        .operations()
+        .modify_request_domains("add", &["https://api.example.com".to_string()])
+        .await?;
+    client
+        .operations()
+        .set_privacy_setting(&serde_json::json!({"privacy_ver":1}))
+        .await?;
+    let requests = transport.requests();
+    assert!(
+        requests[0]
+            .url
+            .contains("/wxa/revertcoderelease?app_version=v1")
+    );
+    assert!(requests[1].url.contains("/wxa/modify_domain"));
+    let domain_body: Value = serde_json::from_slice(&requests[1].body.clone().unwrap_or_default())?;
+    assert_eq!(domain_body["action"], "add");
+    assert_eq!(domain_body["requestdomain"][0], "https://api.example.com");
+    assert!(
+        requests[2]
+            .url
+            .contains("/cgi-bin/component/setprivacysetting")
+    );
+    let privacy_body: Value =
+        serde_json::from_slice(&requests[2].body.clone().unwrap_or_default())?;
+    assert_eq!(privacy_body["privacy_ver"], 1);
+    Ok(())
+}

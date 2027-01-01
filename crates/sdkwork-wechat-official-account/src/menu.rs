@@ -7,9 +7,12 @@ use sdkwork_wechat_protocol::{Query, Result, WechatApp};
 
 use crate::OfficialAccountKind;
 
-const CREATE_PATH: &str = "/cgi-bin/menu/create";
-const GET_PATH: &str = "/cgi-bin/menu/get";
-const DELETE_PATH: &str = "/cgi-bin/menu/delete";
+/// Custom-menu create path.
+pub const CREATE_PATH: &str = "/cgi-bin/menu/create";
+/// Custom-menu read path.
+pub const GET_PATH: &str = "/cgi-bin/menu/get";
+/// Custom-menu delete path.
+pub const DELETE_PATH: &str = "/cgi-bin/menu/delete";
 const SELF_MENU_PATH: &str = "/cgi-bin/get_current_selfmenu_info";
 const ADD_CONDITIONAL_PATH: &str = "/cgi-bin/menu/addconditional";
 const DELETE_CONDITIONAL_PATH: &str = "/cgi-bin/menu/delconditional";
@@ -123,6 +126,17 @@ impl MenuApi {
         self.app
             .api()
             .post_ack(CREATE_PATH, Query::new(), menu)
+            .await
+    }
+
+    /// Creates a custom menu from an explicit provider payload.
+    ///
+    /// Use this when the caller preserves provider action types that the
+    /// typed [`Menu`] model does not represent yet.
+    pub async fn create_raw(&self, body: &Value) -> Result<()> {
+        self.app
+            .api()
+            .post_ack(CREATE_PATH, Query::new(), body)
             .await
     }
 

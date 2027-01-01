@@ -8,8 +8,10 @@ use tokio::sync::Mutex;
 use sdkwork_wechat_protocol::token::{AccessToken, AccessTokenProvider, DEFAULT_TOKEN_TTL_SECONDS};
 use sdkwork_wechat_protocol::{Error, Query, Result, WechatApi, WechatTransport};
 
-const COMPONENT_TOKEN_PATH: &str = "/cgi-bin/component/api_component_token";
-const AUTHORIZER_TOKEN_PATH: &str = "/cgi-bin/component/api_authorizer_token";
+/// Component token exchange path.
+pub const COMPONENT_TOKEN_PATH: &str = "/cgi-bin/component/api_component_token";
+/// Authorizer token refresh path.
+pub const AUTHORIZER_TOKEN_PATH: &str = "/cgi-bin/component/api_authorizer_token";
 
 /// Source of the latest `component_verify_ticket` pushed by WeChat every 10 minutes.
 #[async_trait]

@@ -26,8 +26,8 @@ pub use callback::{ComponentCallbackCrypto, VerifyTicketMessage};
 pub use client::{MOBILE_AUTHORIZATION_PAGE, OpenPlatformClient, PC_AUTHORIZATION_PAGE};
 pub use models::{
     AuthorizationInfo, AuthorizerInfo, AuthorizerInfoResponse, AuthorizerListResponse,
-    AuthorizerOption, AuthorizerSummary, FuncScopeCategory, FuncScopeInfo, PreAuthCode,
-    QueryAuthResponse, SetAuthorizerOptionResponse, TypeInfo,
+    AuthorizerOption, AuthorizerSummary, AuthorizerTokenResponse, FuncScopeCategory, FuncScopeInfo,
+    PreAuthCode, QueryAuthResponse, SetAuthorizerOptionResponse, TypeInfo,
 };
 pub use token::{
     AuthorizerTokenProvider, ComponentTokenProvider, ComponentVerifyTicketProvider,

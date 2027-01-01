@@ -110,6 +110,23 @@ pub struct AuthorizerInfo {
     /// Whether the account is a mini program (1) or official account (0).
     #[serde(default)]
     pub open_store: Option<i64>,
+    /// Permission scopes granted to the authorizer.
+    #[serde(default)]
+    pub func_info: Vec<FuncScopeInfo>,
+}
+
+/// Authorizer token pair returned by `api_authorizer_token`.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct AuthorizerTokenResponse {
+    /// Fresh authorizer access token.
+    #[serde(default)]
+    pub authorizer_access_token: String,
+    /// Token lifetime in seconds.
+    #[serde(default)]
+    pub expires_in: u64,
+    /// Replacement refresh token; empty means the provider kept the old one.
+    #[serde(default)]
+    pub authorizer_refresh_token: String,
 }
 
 /// Envelope returned by `api_get_authorizer_info`.

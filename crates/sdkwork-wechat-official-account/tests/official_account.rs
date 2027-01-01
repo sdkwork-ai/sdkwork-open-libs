@@ -6,6 +6,7 @@ use sdkwork_wechat_official_account::article::Article;
 use sdkwork_wechat_official_account::callback::OfficialAccountCallback;
 use sdkwork_wechat_official_account::jssdk::sign_js_sdk;
 use sdkwork_wechat_official_account::menu::{Menu, MenuButton};
+use sdkwork_wechat_official_account::qrcode::show_qrcode_image_url;
 use sdkwork_wechat_official_account::{OfficialAccountClient, OfficialAccountKind};
 use sdkwork_wechat_protocol::test_support::MockTransport;
 use sdkwork_wechat_protocol::{
@@ -53,6 +54,42 @@ async fn menu_create_posts_button_tree() -> Result<()> {
     assert_eq!(body["button"][0]["type"], "click");
     assert_eq!(body["button"][0]["key"], "V100");
     Ok(())
+}
+
+#[tokio::test]
+async fn menu_create_raw_preserves_provider_action_fields() -> Result<()> {
+    let transport = Arc::new(MockTransport::new());
+    transport.push_json(&serde_json::json!({"errcode":0,"errmsg":"ok"}))?;
+    let client =
+        OfficialAccountClient::new(direct_app(transport.clone()), OfficialAccountKind::Service);
+    let body = serde_json::json!({
+        "button": [{
+            "name": "图文",
+            "type": "media_id",
+            "media_id": "MEDIA_123"
+        }]
+    });
+    client.menu().create_raw(&body).await?;
+    let request = transport.last_request().ok_or_else(|| {
+        sdkwork_wechat_protocol::Error::InvalidResponse("missing request".to_string())
+    })?;
+    assert!(
+        request
+            .url
+            .ends_with("/cgi-bin/menu/create?access_token=app_token_demo")
+    );
+    let sent: Value = serde_json::from_slice(&request.body.unwrap_or_default())?;
+    assert_eq!(sent["button"][0]["type"], "media_id");
+    assert_eq!(sent["button"][0]["media_id"], "MEDIA_123");
+    Ok(())
+}
+
+#[test]
+fn qr_show_image_url_encodes_the_ticket() {
+    assert_eq!(
+        show_qrcode_image_url("ticket+/="),
+        "https://mp.weixin.qq.com/cgi-bin/showqrcode?ticket=ticket%2B%2F%3D"
+    );
 }
 
 #[tokio::test]

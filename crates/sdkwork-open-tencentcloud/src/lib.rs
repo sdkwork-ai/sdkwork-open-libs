@@ -19,6 +19,8 @@ use sha2::Sha256;
 
 /// Tencent Cloud CDN usage query client.
 pub mod cdn;
+/// Tencent Cloud LKEAP knowledge retrieval request construction.
+pub mod knowledge;
 /// Tencent Cloud RTC OpenAPI request construction.
 pub mod rtc_open_api;
 /// Tencent Cloud TC3 request signing.
@@ -309,10 +311,24 @@ impl SmsSender for TencentSmsClient {
             "PhoneNumberSet": message.phone_numbers.iter().map(|phone| if phone.starts_with('+') { phone.clone() } else { format!("+86{phone}") }).collect::<Vec<_>>()
         });
         let value = self.client.call("SendSms", "2021-01-11", &payload).await?;
-        let id = value
+        let first_status = value
             .get("SendStatusSet")
             .and_then(Value::as_array)
-            .and_then(|items| items.first())
+            .and_then(|items| items.first());
+        if let Some(status) = first_status {
+            let code = status
+                .get("Code")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if !code.is_empty() && code != "Ok" {
+                let message = status
+                    .get("Message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("Tencent SMS rejected the message");
+                return Err(Error::provider(code, message.to_string(), None));
+            }
+        }
+        let id = first_status
             .and_then(|item| item.get("SerialNo"))
             .and_then(Value::as_str)
             .map(str::to_string);

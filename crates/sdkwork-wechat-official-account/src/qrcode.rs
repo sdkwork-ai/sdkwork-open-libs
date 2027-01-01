@@ -10,6 +10,19 @@ const SHOW_QRCODE_PATH: &str = "/cgi-bin/showqrcode";
 const SHORTEN_GEN_PATH: &str = "/cgi-bin/shorten/gen";
 const SHORTEN_FETCH_PATH: &str = "/cgi-bin/shorten/fetch";
 
+/// Base URL of the public QR image renderer. Tickets are appended as the
+/// `ticket` query parameter.
+pub const SHOW_QRCODE_BASE_URL: &str = "https://mp.weixin.qq.com/cgi-bin/showqrcode";
+
+/// Builds the public image URL for a QR ticket.
+#[must_use]
+pub fn show_qrcode_image_url(ticket: &str) -> String {
+    let query = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("ticket", ticket)
+        .finish();
+    format!("{SHOW_QRCODE_BASE_URL}?{query}")
+}
+
 /// QR scene description.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct QrScene {

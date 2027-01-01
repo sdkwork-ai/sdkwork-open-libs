@@ -2,6 +2,9 @@
 
 #![warn(missing_docs)]
 
+/// Built-in messaging provider default configurations.
+pub mod providers;
+
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;

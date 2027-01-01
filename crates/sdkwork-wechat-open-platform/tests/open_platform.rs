@@ -133,3 +133,84 @@ fn authorization_url_contains_pre_auth_code() -> Result<()> {
     assert!(url.contains("redirect_uri=https%3A%2F%2Fexample.com%2Fcallback"));
     Ok(())
 }
+
+#[tokio::test]
+async fn explicit_component_token_client_skips_ticket_exchange() -> Result<()> {
+    let transport = Arc::new(MockTransport::new());
+    transport.push_json(&serde_json::json!({"pre_auth_code":"pre_x","expires_in":600}))?;
+    let client = OpenPlatformClient::with_component_access_token(
+        "wx_component",
+        "component_tok",
+        transport.clone(),
+        WechatConfig::default(),
+    );
+    let code = client.create_pre_auth_code().await?;
+    assert_eq!(code.pre_auth_code, "pre_x");
+    let requests = transport.requests();
+    assert_eq!(requests.len(), 1);
+    assert!(
+        requests[0]
+            .url
+            .contains("/cgi-bin/component/api_create_preauthcode")
+    );
+    assert!(requests[0].url.contains("access_token=component_tok"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn refreshes_authorizer_token_and_reads_func_scopes_with_explicit_token() -> Result<()> {
+    let transport = Arc::new(MockTransport::new());
+    transport.push_json(&serde_json::json!({"authorizer_access_token":"auth_new","expires_in":7200,"authorizer_refresh_token":"refresh_new"}))?;
+    transport.push_json(&serde_json::json!({"authorizer_info":{"nick_name":"Acct","user_name":"gh_1","func_info":[{"funcscope_category":{"id":18}}]}}))?;
+    let client = OpenPlatformClient::with_component_access_token(
+        "wx_component",
+        "component_tok",
+        transport.clone(),
+        WechatConfig::default(),
+    );
+    let token = client
+        .refresh_authorizer_token("wx_authorizer", "refresh_old")
+        .await?;
+    assert_eq!(token.authorizer_access_token, "auth_new");
+    assert_eq!(token.authorizer_refresh_token, "refresh_new");
+    let response = client.get_authorizer_info("wx_authorizer").await?;
+    let info = response.authorizer_info.ok_or_else(|| {
+        sdkwork_wechat_protocol::Error::InvalidResponse("missing authorizer_info".to_string())
+    })?;
+    assert_eq!(info.func_info[0].funcscope_category.id, 18);
+    let requests = transport.requests();
+    assert!(
+        requests[0]
+            .url
+            .contains("/cgi-bin/component/api_authorizer_token")
+    );
+    assert!(requests[0].url.contains("access_token=component_tok"));
+    assert!(
+        requests[1]
+            .url
+            .contains("/cgi-bin/component/api_get_authorizer_info")
+    );
+    Ok(())
+}
+
+#[test]
+fn free_authorization_url_builders_encode_parameters() {
+    let pc = sdkwork_wechat_open_platform::client::pc_authorization_url(
+        "wx_component",
+        "pre_auth",
+        "https://example.com/callback?source=wechat",
+        Some("3"),
+    );
+    assert!(pc.starts_with("https://mp.weixin.qq.com/cgi-bin/componentloginpage?"));
+    assert!(pc.contains("redirect_uri=https%3A%2F%2Fexample.com%2Fcallback%3Fsource%3Dwechat"));
+    assert!(pc.contains("auth_type=3"));
+    let mobile = sdkwork_wechat_open_platform::client::mobile_authorization_url(
+        "wx_component",
+        "pre_auth",
+        "https://example.com/callback",
+        Some("2"),
+    );
+    assert!(mobile.contains("action=bindcomponent"));
+    assert!(mobile.contains("no_scan=1"));
+    assert!(mobile.contains("auth_type=2"));
+}

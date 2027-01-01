@@ -5,22 +5,32 @@ use serde_json::Value;
 
 use sdkwork_wechat_protocol::{Query, Result, WechatApp};
 
-const COMMIT_PATH: &str = "/wxa/commit";
+/// Code template commit path.
+pub const COMMIT_PATH: &str = "/wxa/commit";
 const GET_PAGE_PATH: &str = "/wxa/get_page";
 const GET_TRIAL_QRCODE_PATH: &str = "/wxa/get_qrcode";
-const SUBMIT_AUDIT_PATH: &str = "/wxa/submit_audit";
-const GET_AUDIT_STATUS_PATH: &str = "/wxa/get_auditstatus";
+/// Audit submission path.
+pub const SUBMIT_AUDIT_PATH: &str = "/wxa/submit_audit";
+/// Audit status query path.
+pub const GET_AUDIT_STATUS_PATH: &str = "/wxa/get_auditstatus";
 const GET_LATEST_AUDIT_STATUS_PATH: &str = "/wxa/get_latest_auditstatus";
 const UNDO_AUDIT_PATH: &str = "/wxa/undocodeaudit";
-const RELEASE_PATH: &str = "/wxa/release";
-const REVERT_RELEASE_PATH: &str = "/wxa/revertcoderelease";
-const GRAY_RELEASE_PATH: &str = "/wxa/grayrelease";
+/// Code release path.
+pub const RELEASE_PATH: &str = "/wxa/release";
+/// Version rollback path.
+pub const REVERT_RELEASE_PATH: &str = "/wxa/revertcoderelease";
+/// Gray release path.
+pub const GRAY_RELEASE_PATH: &str = "/wxa/grayrelease";
 const GET_GRAY_RELEASE_PLAN_PATH: &str = "/wxa/getgrayreleaseplan";
 const REVERT_GRAY_RELEASE_PATH: &str = "/wxa/revertgrayrelease";
 const GET_VERSION_INFO_PATH: &str = "/wxa/getversioninfo";
 const GET_DEV_INFO_PATH: &str = "/wxa/getwxadevinfo";
 const SET_VISIT_STATUS_PATH: &str = "/wxa/change_visitstatus";
 const GET_VISIT_STATUS_PATH: &str = "/wxa/getvisitstatus";
+/// Server request-domain management path.
+pub const MODIFY_DOMAIN_PATH: &str = "/wxa/modify_domain";
+/// Privacy declaration path.
+pub const PRIVACY_PATH: &str = "/cgi-bin/component/setprivacysetting";
 
 /// Request to commit a code template as a development version.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -125,6 +135,11 @@ impl OperationsApi {
             .await
     }
 
+    /// Commits a code template using an explicit provider body.
+    pub async fn commit_code_raw(&self, body: &Value) -> Result<Value> {
+        self.app.api().post(COMMIT_PATH, Query::new(), body).await
+    }
+
     /// Lists uploaded code pages.
     pub async fn get_page_list(&self) -> Result<Value> {
         self.app.api().get(GET_PAGE_PATH, Query::new()).await
@@ -147,8 +162,25 @@ impl OperationsApi {
             .await
     }
 
+    /// Submits code for audit using an explicit provider body.
+    pub async fn submit_audit_raw(&self, body: &Value) -> Result<Value> {
+        self.app
+            .api()
+            .post(SUBMIT_AUDIT_PATH, Query::new(), body)
+            .await
+    }
+
     /// Queries one audit order.
     pub async fn get_audit_status(&self, audit_id: i64) -> Result<AuditStatusResponse> {
+        let body = serde_json::json!({ "auditid": audit_id });
+        self.app
+            .api()
+            .post(GET_AUDIT_STATUS_PATH, Query::new(), &body)
+            .await
+    }
+
+    /// Queries one audit order using the raw audit id string.
+    pub async fn get_audit_status_raw(&self, audit_id: &str) -> Result<Value> {
         let body = serde_json::json!({ "auditid": audit_id });
         self.app
             .api()
@@ -171,18 +203,24 @@ impl OperationsApi {
 
     /// Releases the approved version.
     pub async fn release_code(&self) -> Result<()> {
-        let value: Value = self
-            .app
+        self.app
             .api()
-            .post_empty(RELEASE_PATH, Query::new())
-            .await?;
-        let _ = value;
-        Ok(())
+            .post_ack(RELEASE_PATH, Query::new(), &serde_json::json!({}))
+            .await
     }
 
     /// Rolls back to the previous online version.
     pub async fn revert_code_release(&self, action: Option<&str>) -> Result<Value> {
         let query = Query::new().push_opt("action", action.map(str::to_string));
+        self.app.api().get(REVERT_RELEASE_PATH, query).await
+    }
+
+    /// Lists rollback candidates or rolls back to `app_version`.
+    pub async fn revert_code_release_to(&self, app_version: Option<&str>) -> Result<Value> {
+        let query = match app_version {
+            Some(version) => Query::new().push("app_version", version.to_string()),
+            None => Query::new().push("action", "get_history_version".to_string()),
+        };
         self.app.api().get(REVERT_RELEASE_PATH, query).await
     }
 
@@ -237,6 +275,35 @@ impl OperationsApi {
         self.app
             .api()
             .get(GET_VISIT_STATUS_PATH, Query::new())
+            .await
+    }
+
+    /// Adds, sets, or deletes the mini-program server request domains.
+    pub async fn modify_request_domains(
+        &self,
+        action: &str,
+        request_domains: &[String],
+    ) -> Result<()> {
+        let body = serde_json::json!({
+            "action": action,
+            "requestdomain": request_domains,
+            "wsrequestdomain": [],
+            "uploaddomain": [],
+            "downloaddomain": [],
+            "udpdomain": [],
+            "tcpdomain": [],
+        });
+        self.app
+            .api()
+            .post_ack(MODIFY_DOMAIN_PATH, Query::new(), &body)
+            .await
+    }
+
+    /// Sets the mini-program privacy declaration.
+    pub async fn set_privacy_setting(&self, privacy: &Value) -> Result<()> {
+        self.app
+            .api()
+            .post_ack(PRIVACY_PATH, Query::new(), privacy)
             .await
     }
 }

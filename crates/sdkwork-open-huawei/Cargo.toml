@@ -1,0 +1,25 @@
+[package]
+name = "sdkwork-open-huawei"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Huawei Cloud open-platform client foundations"
+
+[lib]
+name = "sdkwork_open_huawei"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+serde_json.workspace = true
+percent-encoding.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true
