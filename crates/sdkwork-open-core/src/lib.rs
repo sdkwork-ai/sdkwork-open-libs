@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 
 pub mod error;
+pub mod external_links;
 pub mod multipart;
 pub mod oauth;
 pub mod query;
