@@ -71,6 +71,7 @@ const targets = [
   { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'scripts', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
   { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'scripts', 'generated', 'providerBaseUrls.generated.mjs'), language: 'js' },
   { path: path.resolve(repoRoot, '..', 'sdkwork-xiaozhi-esp32', 'scripts', 'generated', 'provider_base_urls.py'), language: 'python' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-video-cut', 'scripts', 'generated', 'providerBaseUrls.generated.mjs'), language: 'js' },
 ];
 
 function parseConstant(source, name) {
