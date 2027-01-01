@@ -12,6 +12,8 @@ const targets = [
   path.resolve(repoRoot, '..', 'sdkwork-local-router', 'apps', 'sdkwork-modelkit-pc', 'packages', 'sdkwork-modelkit-workspace', 'src', 'generated', 'modelGatewayEndpoints.ts'),
   path.resolve(repoRoot, '..', 'sdkwork-local-router', 'apps', 'sdkwork-local-router-pc', 'packages', 'sdkwork-local-api-proxy', 'src', 'generated', 'modelGatewayEndpoints.ts'),
   path.resolve(repoRoot, '..', 'sdkwork-vhtml', 'packages', 'generation', 'src', 'generated', 'modelGatewayEndpoints.ts'),
+  path.resolve(repoRoot, '..', 'sdkwork-codebox', 'apps', 'sdkwork-codebox-pc', 'packages', 'sdkwork-codebox-provider', 'src', 'generated', 'modelGatewayEndpoints.ts'),
+  path.resolve(repoRoot, '..', 'sdkwork-video-cut', 'apps', 'sdkwork-video-cut-pc', 'packages', 'sdkwork-autocut-types', 'src', 'generated', 'modelGatewayEndpoints.ts'),
 ];
 
 function parseConstants(source) {

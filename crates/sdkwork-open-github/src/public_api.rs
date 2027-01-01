@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use sdkwork_open_core::{Error, HttpMethod, HttpRequest, HttpTransport, Result};
 
-use crate::types::GitHubApiRepository;
+use crate::types::{GitHubApiRelease, GitHubApiRepository};
 use crate::{API_BASE, USER_AGENT};
 
 /// GitHub unauthenticated REST client for public repositories.
@@ -43,6 +43,48 @@ impl GitHubPublicApiClient {
             return Err(Error::provider(
                 "GITHUB_NOT_FOUND",
                 format!("GitHub repository {owner}/{repo} was not found"),
+                Some(response.status),
+            ));
+        }
+        if response.status == 403 || response.status == 429 {
+            let body = response.text_lossy();
+            return Err(Error::provider(
+                "GITHUB_RATE_LIMIT",
+                format!(
+                    "GitHub API rate limit or access denied ({}): {body}",
+                    response.status
+                ),
+                Some(response.status),
+            ));
+        }
+        if !(200..300).contains(&response.status) {
+            let body = response.text_lossy();
+            return Err(Error::provider(
+                "GITHUB_HTTP",
+                format!("GitHub API returned {}: {body}", response.status),
+                Some(response.status),
+            ));
+        }
+        serde_json::from_slice(&response.body).map_err(|error| {
+            Error::InvalidResponse(format!("GitHub API response is invalid: {error}"))
+        })
+    }
+
+    /// Fetches the latest public release for a repository.
+    ///
+    /// # Errors
+    ///
+    /// Returns transport, not-found, rate-limit, HTTP status, or response decoding errors.
+    pub async fn fetch_latest_release(&self, owner: &str, repo: &str) -> Result<GitHubApiRelease> {
+        let url = format!("{}/repos/{owner}/{repo}/releases/latest", self.api_base);
+        let request = HttpRequest::new(HttpMethod::Get, &url)
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "application/vnd.github+json");
+        let response = self.transport.send(request).await?;
+        if response.status == 404 {
+            return Err(Error::provider(
+                "GITHUB_NOT_FOUND",
+                format!("GitHub release for {owner}/{repo} was not found"),
                 Some(response.status),
             ));
         }
@@ -121,5 +163,28 @@ mod tests {
             .await
             .expect_err("error");
         assert!(matches!(error, Error::Provider { code, .. } if code == "GITHUB_RATE_LIMIT"));
+    }
+
+    #[tokio::test]
+    async fn fetches_latest_public_release() {
+        let transport = Arc::new(MockTransport::new());
+        transport
+            .push_json(&json!({
+                "tag_name": "v1.2.3",
+                "name": "Release",
+                "html_url": "https://github.com/octo/repo/releases/tag/v1.2.3"
+            }))
+            .expect("response");
+        let client = GitHubPublicApiClient::new(transport.clone());
+        let release = client
+            .fetch_latest_release("octo", "repo")
+            .await
+            .expect("release");
+        assert_eq!(release.tag_name.as_deref(), Some("v1.2.3"));
+        let request = transport.last_request().expect("request");
+        assert_eq!(
+            request.url,
+            "https://api.github.com/repos/octo/repo/releases/latest"
+        );
     }
 }

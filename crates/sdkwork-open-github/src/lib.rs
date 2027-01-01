@@ -24,10 +24,14 @@ pub use public_api::GitHubPublicApiClient;
 /// GitHub authenticated REST client.
 pub use rest::GitHubRestClient;
 /// GitHub provider response models.
-pub use types::{GitHubApiIssue, GitHubApiOwner, GitHubApiRepository, GitHubApiUser};
+pub use types::{
+    GitHubApiIssue, GitHubApiOwner, GitHubApiRelease, GitHubApiRepository, GitHubApiUser,
+};
 
 /// GitHub API base URL.
 pub const API_BASE: &str = "https://api.github.com";
+/// GitHub web origin.
+pub const WEB_BASE: &str = "https://github.com";
 /// GitHub OAuth authorization endpoint.
 pub const AUTHORIZE_URL: &str = "https://github.com/login/oauth/authorize";
 /// GitHub OAuth token endpoint.

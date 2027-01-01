@@ -37,6 +37,17 @@ pub struct GitHubApiUser {
     pub login: String,
 }
 
+/// Latest GitHub release summary.
+#[derive(Debug, Clone, Deserialize)]
+pub struct GitHubApiRelease {
+    /// Release tag name.
+    pub tag_name: Option<String>,
+    /// Release display name.
+    pub name: Option<String>,
+    /// Browser URL for the release.
+    pub html_url: Option<String>,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 struct GitHubApiPullRequestMarker {
     #[allow(dead_code)]

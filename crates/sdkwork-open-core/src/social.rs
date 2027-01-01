@@ -4,6 +4,9 @@
 //! footer links), not API endpoints. Keeping them here prevents every consumer
 //! frontend and backend default from drifting into its own host literals.
 
+/// X (Twitter) profile origin.
+pub const X_PROFILE_BASE_URL: &str = "https://x.com";
+
 /// Display defaults for one social platform link.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SocialPlatformDefault {
