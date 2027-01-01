@@ -36,15 +36,22 @@ const sources = [
   },
   {
     path: path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'model_gateway.rs'),
-    constants: [['QWEN_CODE_ASSETS_BASE_URL', 'QWEN_CODE_ASSETS_BASE']],
+    constants: [
+      ['QWEN_CODE_ASSETS_BASE_URL', 'QWEN_CODE_ASSETS_BASE'],
+      ['DASHSCOPE_API_ORIGIN', 'DASHSCOPE_API_ORIGIN'],
+      ['VOLCENGINE_ARK_ORIGIN', 'VOLCENGINE_ARK_ORIGIN'],
+    ],
   },
 ];
 const targets = [
-  { path: path.resolve(repoRoot, '..', 'sdkwork-dsh-harness-remote', 'packages', 'app-core', 'src', 'providerBaseUrls.generated.ts'), typescript: true },
-  { path: path.resolve(repoRoot, '..', 'sdkwork-OpenMausBot', 'shared', 'providerBaseUrls.generated.ts'), typescript: true },
-  { path: path.resolve(repoRoot, '..', 'sdkwork-OpenMausBot', 'shared', 'providerBaseUrls.generated.mjs'), typescript: false },
-  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-portal', 'apps', 'sdkwork-birdcoder2-portal-pc', 'packages', 'sdkwork-birdcoder2-portal-pc-core', 'src', 'generated', 'providerBaseUrls.generated.ts'), typescript: true },
-  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-portal', 'apps', 'sdkwork-birdcoder2-portal-pc', 'src', 'generated', 'providerBaseUrls.generated.ts'), typescript: true },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-dsh-harness-remote', 'packages', 'app-core', 'src', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-OpenMausBot', 'shared', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-OpenMausBot', 'shared', 'providerBaseUrls.generated.mjs'), language: 'js' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-portal', 'apps', 'sdkwork-birdcoder2-portal-pc', 'packages', 'sdkwork-birdcoder2-portal-pc-core', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-portal', 'apps', 'sdkwork-birdcoder2-portal-pc', 'src', 'generated', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-flutter-mobile', 'services', 'share-worker', 'src', 'providerBaseUrls.generated.ts'), language: 'ts' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-flutter-mobile', 'site', 'share', 'providerBaseUrls.generated.js'), language: 'browser' },
+  { path: path.resolve(repoRoot, '..', 'sdkwork-birdcoder2-flutter-mobile', 'app', 'lib', 'generated', 'provider_endpoints.dart'), language: 'dart' },
 ];
 
 function parseConstant(source, name) {
@@ -63,17 +70,34 @@ function entries() {
   return result;
 }
 
-function render(items, typescript) {
-  const lines = [
+function lowerCamel(name) {
+  const parts = name.toLowerCase().split('_');
+  return parts[0] + parts.slice(1).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('');
+}
+
+function render(items, language) {
+  const header = [
     '// GENERATED FILE - DO NOT EDIT BY HAND.',
     '// Source of truth: sdkwork-open-libs provider metadata.',
     '// Regenerate: node scripts/generate-provider-base-urls.mjs --write',
     '// Verify:     node scripts/generate-provider-base-urls.mjs --check',
     '',
-    'export const PROVIDER_BASE_URLS = {',
   ];
+  if (language === 'dart') {
+    const lines = [...header, 'class ProviderEndpoints {', '  ProviderEndpoints._();'];
+    for (const [name, value] of items) lines.push(`  static const String ${lowerCamel(name)} = ${JSON.stringify(value)};`);
+    lines.push('}', '');
+    return lines.join('\n');
+  }
+  if (language === 'browser') {
+    const lines = [...header, 'window.PROVIDER_BASE_URLS = {'];
+    for (const [name, value] of items) lines.push(`  ${name}: ${JSON.stringify(value)},`);
+    lines.push('};', '');
+    return lines.join('\n');
+  }
+  const lines = [...header, 'export const PROVIDER_BASE_URLS = {'];
   for (const [name, value] of items) lines.push(`  ${name}: ${JSON.stringify(value)},`);
-  lines.push(typescript ? '} as const;' : '};');
+  lines.push(language === 'ts' ? '} as const;' : '};');
   lines.push('');
   return lines.join('\n');
 }
@@ -85,7 +109,7 @@ if (!args.includes('--write') && !args.includes('--check')) {
 }
 const items = entries();
 for (const target of targets) {
-  const content = render(items, target.typescript);
+  const content = render(items, target.language);
   if (args.includes('--check')) {
     if (!existsSync(target.path) || readFileSync(target.path, 'utf8') !== content) {
       console.error(`stale provider base URL catalog: ${target.path}`);
