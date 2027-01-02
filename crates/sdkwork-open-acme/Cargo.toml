@@ -13,6 +13,7 @@ name = "sdkwork_open_acme"
 path = "src/lib.rs"
 
 [dependencies]
+instant-acme = { version = "0.8", features = ["rcgen", "time"] }
 url.workspace = true
 
 [lints]

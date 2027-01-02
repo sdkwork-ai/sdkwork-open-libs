@@ -2,6 +2,9 @@
 
 #![warn(missing_docs)]
 
+/// Re-exported ACME protocol client library.
+pub use instant_acme;
+
 pub mod caa;
 
 pub use caa::{
