@@ -3297,6 +3297,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-flowise"
+version = "0.4.0"
+dependencies = [
+ "hex",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "sdkwork-open-github"
 version = "0.4.0"
 dependencies = [

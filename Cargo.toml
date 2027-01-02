@@ -46,6 +46,7 @@ members = [
     "crates/sdkwork-open-qdrant",
     "crates/sdkwork-open-dify",
     "crates/sdkwork-open-chroma",
+    "crates/sdkwork-open-flowise",
     "crates/sdkwork-open-weaviate",
     "crates/sdkwork-open-github",
     "crates/sdkwork-open-huawei",
