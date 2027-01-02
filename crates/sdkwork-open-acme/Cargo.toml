@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "ACME directory metadata, CA capability/CAA profiles, DNS-01 challenge helpers, ARI certificate identifiers, and revocation reasons"
+description = "ACME directory metadata, CA capability/CAA profiles, challenge vocabulary, DNS-01 helpers, ARI certificate identifiers, and revocation reasons"
 
 [lib]
 name = "sdkwork_open_acme"
