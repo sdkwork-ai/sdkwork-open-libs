@@ -82,6 +82,51 @@ pub fn parse_flat_xml(xml: &str) -> Result<BTreeMap<String, String>> {
     Ok(fields)
 }
 
+/// Extracts one leaf element's text with a hard decoded-value size bound.
+///
+/// Only a literal `<tag>...</tag>` pair is recognized; CDATA and the five predefined
+/// XML entities are decoded. A decoded value that exceeds `max_value_bytes` or still
+/// contains `<` is rejected so hostile markup cannot pass the bound check.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidResponse`] when the element is unclosed or its value is out of bounds.
+pub fn extract_bounded_xml_tag(
+    xml: &str,
+    tag: &str,
+    max_value_bytes: usize,
+) -> Result<Option<String>> {
+    let opening = format!("<{tag}>");
+    let Some(open) = xml.find(&opening) else {
+        return Ok(None);
+    };
+    let value_start = open + opening.len();
+    let closing = format!("</{tag}>");
+    let Some(close) = xml[value_start..].find(&closing) else {
+        return Err(Error::InvalidResponse(format!(
+            "{tag} element is not closed"
+        )));
+    };
+    let raw = &xml[value_start..value_start + close];
+    let value = decode_leaf_text(raw);
+    if value.len() > max_value_bytes || value.contains('<') {
+        return Err(Error::InvalidResponse(format!(
+            "{tag} value is out of bounds"
+        )));
+    }
+    Ok(Some(value))
+}
+
+fn decode_leaf_text(raw: &str) -> String {
+    let inner = raw
+        .strip_prefix("<![CDATA[")
+        .and_then(|value| value.strip_suffix("]]>"));
+    let value = match inner {
+        Some(cdata) => cdata.to_string(),
+        None => unescape_xml(raw.trim()),
+    };
+    value.trim().to_string()
+}
 fn unescape_xml(value: &str) -> String {
     value
         .replace("&lt;", "<")
@@ -121,5 +166,32 @@ mod tests {
     fn builds_cdata_xml() {
         let xml = build_flat_xml(&[("A", "x<y".to_string())]);
         assert_eq!(xml, "<xml><A><![CDATA[x<y]]></A></xml>");
+    }
+
+    #[test]
+    fn extracts_bounded_leaf_values_and_rejects_markup() {
+        assert_eq!(
+            extract_bounded_xml_tag("<xml><A><![CDATA[x]]></A><B>&amp;ok</B></xml>", "A", 16)
+                .ok()
+                .flatten()
+                .as_deref(),
+            Some("x")
+        );
+        assert_eq!(
+            extract_bounded_xml_tag("<xml><B>&amp;ok</B></xml>", "B", 16)
+                .ok()
+                .flatten()
+                .as_deref(),
+            Some("&ok")
+        );
+        assert_eq!(
+            extract_bounded_xml_tag("<xml><A>x</A></xml>", "Missing", 16)
+                .ok()
+                .flatten(),
+            None
+        );
+        assert!(extract_bounded_xml_tag("<xml><A>unclosed</xml>", "A", 16).is_err());
+        assert!(extract_bounded_xml_tag("<xml><A>too-long</A></xml>", "A", 3).is_err());
+        assert!(extract_bounded_xml_tag("<xml><A>te<xt></A></xml>", "A", 16).is_err());
     }
 }

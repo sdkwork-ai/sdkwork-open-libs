@@ -31,7 +31,20 @@ pub fn signature(parts: &[&str]) -> String {
 /// Verifies a WeChat signature using a constant-shape comparison and ASCII-case folding.
 #[must_use]
 pub fn verify_signature(parts: &[&str], expected: &str) -> bool {
-    signature(parts).eq_ignore_ascii_case(expected)
+    constant_time_eq_ascii_case(&signature(parts), expected)
+}
+
+fn constant_time_eq_ascii_case(left: &str, right: &str) -> bool {
+    let left = left.as_bytes();
+    let right = right.as_bytes();
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (left, right) in left.iter().zip(right) {
+        diff |= left.to_ascii_lowercase() ^ right.to_ascii_lowercase();
+    }
+    diff == 0
 }
 
 /// AES-CBC message codec for WeChat encrypted callbacks (official account / component platform).
@@ -173,6 +186,136 @@ impl MessageCrypto {
     }
 }
 
+/// A decrypted WeChat safe-mode callback envelope.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EncryptedEnvelope {
+    /// Inner message payload bytes.
+    pub message: Vec<u8>,
+    /// Trailing receive id (the official-account appid, or component appid).
+    pub receive_id: String,
+}
+
+/// Errors from decoding a WeChat encrypted-callback envelope.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EnvelopeDecodeError {
+    /// The EncodingAESKey is not valid 43-character base64 for 32 bytes.
+    InvalidEncodingAesKey(String),
+    /// The encrypted payload is not valid base64.
+    InvalidEncoding,
+    /// AES-CBC decryption or PKCS#7 padding validation failed.
+    Decrypt,
+    /// The decrypted frame is structurally invalid.
+    MalformedPayload(String),
+    /// The encrypted payload or declared message length exceeded the caller's bound.
+    PayloadTooLarge,
+}
+
+impl fmt::Display for EnvelopeDecodeError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidEncodingAesKey(detail) => {
+                write!(formatter, "invalid EncodingAESKey: {detail}")
+            }
+            Self::InvalidEncoding => write!(formatter, "invalid base64 encoding"),
+            Self::Decrypt => write!(
+                formatter,
+                "AES-CBC decryption or PKCS#7 padding validation failed"
+            ),
+            Self::MalformedPayload(detail) => {
+                write!(formatter, "malformed encrypted envelope: {detail}")
+            }
+            Self::PayloadTooLarge => {
+                write!(
+                    formatter,
+                    "encrypted payload exceeds the configured size limit"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for EnvelopeDecodeError {}
+
+/// Decodes and decrypts a WeChat safe-mode encrypted callback envelope.
+///
+/// The frame is `random(16) || message_len(4, big-endian) || message || receive_id`,
+/// encrypted with AES-256-CBC and PKCS#7 padding using the key derived from a
+/// 43-character `EncodingAESKey` (whose first 16 bytes are the IV). `max_encrypted_chars`
+/// bounds the base64 input and `max_message_bytes` bounds the declared message length;
+/// callers keep their own policy limits. The receive id is returned without validating it
+/// against an app id so callers can match it against their own account lookup.
+///
+/// # Errors
+///
+/// Returns [`EnvelopeDecodeError`] for an invalid key, base64 payload, ciphertext shape,
+/// padding, declared length, or structural envelope violation.
+pub fn decode_encrypted_envelope(
+    encoding_aes_key: &str,
+    encrypt: &str,
+    max_encrypted_chars: usize,
+    max_message_bytes: usize,
+) -> std::result::Result<EncryptedEnvelope, EnvelopeDecodeError> {
+    let key = decode_envelope_aes_key(encoding_aes_key)?;
+    if encrypt.is_empty() || encrypt.len() > max_encrypted_chars {
+        return Err(EnvelopeDecodeError::PayloadTooLarge);
+    }
+    let mut ciphertext = STANDARD
+        .decode(encrypt)
+        .map_err(|_| EnvelopeDecodeError::InvalidEncoding)?;
+    if ciphertext.is_empty() || ciphertext.len() % 16 != 0 {
+        return Err(EnvelopeDecodeError::MalformedPayload(
+            "ciphertext is not a multiple of the AES block size".to_string(),
+        ));
+    }
+    let mut iv = [0u8; 16];
+    iv.copy_from_slice(&key[..16]);
+    let plain = Aes256CbcDec::new_from_slices(&key, &iv)
+        .map_err(|_| {
+            EnvelopeDecodeError::InvalidEncodingAesKey("bad key or iv length".to_string())
+        })?
+        .decrypt_padded_mut::<Pkcs7>(&mut ciphertext)
+        .map_err(|_| EnvelopeDecodeError::Decrypt)?;
+    if plain.len() < 20 {
+        return Err(EnvelopeDecodeError::MalformedPayload(
+            "decrypted payload is shorter than the WeChat envelope".to_string(),
+        ));
+    }
+    let message_len = u32::from_be_bytes([plain[16], plain[17], plain[18], plain[19]]) as usize;
+    let Some(message_end) = 20usize.checked_add(message_len) else {
+        return Err(EnvelopeDecodeError::PayloadTooLarge);
+    };
+    if message_len > max_message_bytes || message_end > plain.len() {
+        return Err(EnvelopeDecodeError::PayloadTooLarge);
+    }
+    Ok(EncryptedEnvelope {
+        message: plain[20..message_end].to_vec(),
+        receive_id: String::from_utf8_lossy(&plain[message_end..])
+            .trim_end_matches(char::from(0))
+            .to_string(),
+    })
+}
+
+fn decode_envelope_aes_key(
+    encoding_aes_key: &str,
+) -> std::result::Result<[u8; 32], EnvelopeDecodeError> {
+    let trimmed = encoding_aes_key.trim();
+    let padded = match trimmed.chars().count() {
+        43 => format!("{trimmed}="),
+        44 => trimmed.to_string(),
+        _ => {
+            return Err(EnvelopeDecodeError::InvalidEncodingAesKey(
+                "EncodingAESKey must be 43 base64 characters".to_string(),
+            ));
+        }
+    };
+    let decoded = STANDARD.decode(padded.as_bytes()).map_err(|_| {
+        EnvelopeDecodeError::InvalidEncodingAesKey("key is not valid base64".to_string())
+    })?;
+    decoded.try_into().map_err(|_| {
+        EnvelopeDecodeError::InvalidEncodingAesKey("key must decode to 32 bytes".to_string())
+    })
+}
+
 /// Decrypts mini program `encryptedData` using the base64 `session_key` and `iv`.
 ///
 /// # Errors
@@ -279,5 +422,50 @@ mod tests {
             MessageCrypto::new("token", "short", "wx_demo"),
             Err(Error::Crypto(_))
         ));
+    }
+
+    #[test]
+    fn verifies_signature_case_insensitively_and_rejects_mismatch() {
+        let expected = signature(&["token", "1400000000", "nonce"]);
+        assert!(verify_signature(
+            &["token", "1400000000", "nonce"],
+            &expected.to_uppercase()
+        ));
+        assert!(!verify_signature(
+            &["token", "1400000000", "nonce"],
+            &expected[..expected.len() - 1]
+        ));
+    }
+
+    #[test]
+    fn decodes_bounded_envelope_and_rejects_invalid_inputs()
+    -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let crypto = MessageCrypto::new("token", ENCODING_AES_KEY, "wx_receive")?;
+        let encrypted = crypto.encrypt_with_random("hello", [5u8; 16])?;
+        let envelope = decode_encrypted_envelope(ENCODING_AES_KEY, &encrypted, 4096, 4096)?;
+        assert_eq!(envelope.message, b"hello");
+        assert_eq!(envelope.receive_id, "wx_receive");
+
+        assert!(matches!(
+            decode_encrypted_envelope(ENCODING_AES_KEY, &encrypted, 4096, 1),
+            Err(EnvelopeDecodeError::PayloadTooLarge)
+        ));
+        assert!(matches!(
+            decode_encrypted_envelope(ENCODING_AES_KEY, &encrypted, 1, 4096),
+            Err(EnvelopeDecodeError::PayloadTooLarge)
+        ));
+        assert!(matches!(
+            decode_encrypted_envelope("short", &encrypted, 4096, 4096),
+            Err(EnvelopeDecodeError::InvalidEncodingAesKey(_))
+        ));
+        assert!(matches!(
+            decode_encrypted_envelope(ENCODING_AES_KEY, "not-base64!!", 4096, 4096),
+            Err(EnvelopeDecodeError::InvalidEncoding)
+        ));
+        assert!(matches!(
+            decode_encrypted_envelope(ENCODING_AES_KEY, "AAAA", 4096, 4096),
+            Err(EnvelopeDecodeError::MalformedPayload(_))
+        ));
+        Ok(())
     }
 }
