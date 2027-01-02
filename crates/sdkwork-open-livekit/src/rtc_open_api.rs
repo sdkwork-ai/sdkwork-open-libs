@@ -521,8 +521,8 @@ mod tests {
     #[test]
     fn parses_livekit_response_fields_errors_and_cursors() {
         let body = serde_json::json!({
+            "requestId": "req-1",
             "data": {
-                "requestId": "req-1",
                 "nextPageToken": "cursor-2",
                 "participants": [{"identity": "u1"}, {"identity": "u2"}],
                 "total": "2",
