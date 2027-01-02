@@ -12,6 +12,8 @@ use sdkwork_open_rtc::{RtcToken, RtcTokenProvider, RtcTokenRequest};
 use sha2::Sha256;
 
 /// Volcengine RTC OpenAPI request construction and signing.
+/// Volcengine VikingDB knowledge request and response helpers.
+pub mod knowledge;
 pub mod rtc_open_api;
 /// Volcengine Speech TTS HTTP client.
 pub mod tts;

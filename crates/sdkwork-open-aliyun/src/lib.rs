@@ -7,6 +7,8 @@ pub mod cdn;
 /// Alibaba Cloud DNS RPC request construction.
 pub mod dns;
 /// Alibaba Cloud RTC OpenAPI query request construction.
+/// Alibaba Cloud Model Studio Knowledge (Bailian) request and response helpers.
+pub mod knowledge;
 pub mod rtc_open_api;
 /// Alibaba Cloud Intelligent Speech endpoint metadata.
 pub mod tts;
