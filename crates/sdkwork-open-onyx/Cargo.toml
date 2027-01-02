@@ -1,0 +1,21 @@
+[package]
+name = "sdkwork-open-onyx"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Onyx unified-search REST endpoint, request, and response helpers"
+
+[lib]
+name = "sdkwork_open_onyx"
+path = "src/lib.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+
+[lints]
+workspace = true
