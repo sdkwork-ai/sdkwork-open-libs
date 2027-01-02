@@ -80,6 +80,43 @@ impl LiveKitRtcClient {
             base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
         Ok((format!("{signing_input}.{signature}"), expires_at))
     }
+
+    /// Generates a LiveKit server API admin JWT with an explicit issue time and TTL.
+    ///
+    /// # Errors
+    ///
+    /// Returns configuration errors when the API key or secret is empty or the
+    /// HMAC key is invalid.
+    pub fn generate_api_token(&self, issued_at: u64, ttl_seconds: u64) -> Result<(String, u64)> {
+        if self.api_key.trim().is_empty() || self.api_secret.trim().is_empty() {
+            return Err(Error::Config(
+                "LiveKit API key and secret are required".to_string(),
+            ));
+        }
+        let expires_at = issued_at.saturating_add(ttl_seconds);
+        let header = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(
+            serde_json::json!({ "alg": "HS256", "typ": "JWT" })
+                .to_string()
+                .as_bytes(),
+        );
+        let payload = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(
+            serde_json::json!({
+                "iss": self.api_key,
+                "nbf": issued_at,
+                "exp": expires_at,
+                "video": { "roomAdmin": true, "roomList": true }
+            })
+            .to_string()
+            .as_bytes(),
+        );
+        let signing_input = format!("{header}.{payload}");
+        let mut mac = Hmac::<Sha256>::new_from_slice(self.api_secret.as_bytes())
+            .map_err(|_| Error::Config("invalid LiveKit API secret".to_string()))?;
+        mac.update(signing_input.as_bytes());
+        let signature =
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
+        Ok((format!("{signing_input}.{signature}"), expires_at))
+    }
 }
 
 #[async_trait]
