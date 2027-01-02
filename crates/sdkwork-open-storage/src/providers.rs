@@ -470,6 +470,22 @@ pub const STORAGE_PROVIDERS: &[StorageProviderDescriptor] = &[
     TENCENT_CLOUD_INTERNATIONAL,
 ];
 
+/// Regional endpoint URLs that differ from a provider's default bootstrap endpoint.
+///
+/// Each entry is `(provider_kind, region, endpoint_url)`.
+pub const STORAGE_REGIONAL_ENDPOINTS: &[(&str, &str, &str)] = &[
+    (
+        "aliyun_oss",
+        "cn-hongkong",
+        "https://oss-cn-hongkong.aliyuncs.com",
+    ),
+    (
+        "tencent_cos",
+        "ap-hongkong",
+        "https://cos.ap-hongkong.myqcloud.com",
+    ),
+];
+
 /// Finds built-in object-storage provider metadata by kind key.
 #[must_use]
 pub fn provider(kind: &str) -> Option<&'static StorageProviderDescriptor> {
@@ -509,5 +525,16 @@ mod tests {
             assert_eq!(provider(entry.provider_kind), Some(entry));
         }
         assert_eq!(STORAGE_PROVIDERS.len(), 24);
+    }
+
+    #[test]
+    fn regional_endpoints_reference_known_providers_over_tls() {
+        let mut seen = std::collections::BTreeSet::new();
+        for (kind, region, endpoint) in STORAGE_REGIONAL_ENDPOINTS {
+            assert!(provider(kind).is_some(), "unknown provider kind: {kind}");
+            assert!(!region.is_empty());
+            assert!(endpoint.starts_with("https://"));
+            assert!(seen.insert((*kind, *region)));
+        }
     }
 }
