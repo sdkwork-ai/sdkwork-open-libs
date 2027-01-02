@@ -18,6 +18,7 @@
 #![warn(missing_docs)]
 
 pub mod client;
+pub mod fcm;
 pub mod identity;
 pub mod oauth;
 pub mod pay;
