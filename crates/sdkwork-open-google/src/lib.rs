@@ -22,6 +22,7 @@ pub mod identity;
 pub mod oauth;
 pub mod pay;
 pub mod service_account;
+pub mod tts;
 
 pub use client::GoogleApiClient;
 pub use identity::{GOOGLE_JWKS_URL, GoogleIdTokenClaims, GoogleIdTokenVerifier};

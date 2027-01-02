@@ -4,3 +4,5 @@
 
 /// Model-provider gateway endpoint metadata.
 pub mod model_gateway;
+/// OpenAI API endpoint metadata.
+pub mod openai;

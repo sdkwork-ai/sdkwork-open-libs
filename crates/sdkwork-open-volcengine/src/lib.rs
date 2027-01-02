@@ -13,6 +13,8 @@ use sha2::Sha256;
 
 /// Volcengine RTC OpenAPI request construction and signing.
 pub mod rtc_open_api;
+/// Volcengine Speech TTS HTTP client.
+pub mod tts;
 
 /// Volcengine RTC API endpoint.
 pub const VOLCENGINE_RTC_ENDPOINT: &str = "https://rtc.volcengineapi.com";
