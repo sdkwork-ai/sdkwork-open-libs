@@ -1,0 +1,21 @@
+[package]
+name = "sdkwork-open-dify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Dify dataset REST endpoint, request, and response helpers"
+
+[lib]
+name = "sdkwork_open_dify"
+path = "src/lib.rs"
+
+[dependencies]
+percent-encoding.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
