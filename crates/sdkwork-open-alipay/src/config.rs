@@ -4,6 +4,8 @@ use std::fmt;
 
 /// Production Alipay open API gateway.
 pub const ALIPAY_GATEWAY: &str = "https://openapi.alipay.com/gateway.do";
+/// Alipay sandbox open API gateway.
+pub const ALIPAY_SANDBOX_GATEWAY: &str = "https://openapi-sandbox.dl.alipaydev.com/gateway.do";
 /// Alipay OAuth authorization host.
 pub const ALIPAY_AUTH_BASE: &str = "https://openauth.alipay.com";
 

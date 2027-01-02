@@ -86,17 +86,11 @@ impl AlipayClient {
                 "only Alipay RSA2 signing is supported".to_string(),
             ));
         }
-        let private_key = RsaPrivateKey::from_pkcs8_pem(&credentials.private_key_pem)
-            .or_else(|_| RsaPrivateKey::from_pkcs1_pem(&credentials.private_key_pem))
-            .map_err(|error| Error::Crypto(format!("invalid Alipay private key: {error}")))?;
+        let private_key = load_private_key(&credentials.private_key_pem)?;
         let verifier = credentials
             .alipay_public_key_pem
             .as_deref()
-            .map(|pem| {
-                RsaPublicKey::from_public_key_pem(pem)
-                    .or_else(|_| RsaPublicKey::from_pkcs1_pem(pem))
-                    .map_err(|error| Error::Crypto(format!("invalid Alipay public key: {error}")))
-            })
+            .map(load_public_key)
             .transpose()?
             .map(Arc::new);
         Ok(Self {
@@ -147,11 +141,7 @@ impl AlipayClient {
         let verifier = self.verifier.as_ref().ok_or_else(|| {
             Error::Config("Alipay public key is required to verify signatures".to_string())
         })?;
-        let signature_bytes = STANDARD.decode(signature)?;
-        let signature =
-            RsaSignature::try_from(signature_bytes.as_slice()).map_err(|_| Error::Signature)?;
-        let verifying_key = VerifyingKey::<Sha256>::new((**verifier).clone());
-        Ok(verifying_key.verify(content.as_bytes(), &signature).is_ok())
+        verify_with_key(verifier, content, signature)
     }
 
     fn signed_gateway_params(
@@ -505,16 +495,63 @@ pub fn load_private_key(pem: &str) -> Result<RsaPrivateKey> {
         })
 }
 
+/// Loads an Alipay platform RSA public key from SPKI/PKCS#8 or PKCS#1 PEM.
+///
+/// # Errors
+///
+/// Returns [`Error::Crypto`] when the PEM is empty or not a valid RSA public key.
+pub fn load_public_key(pem: &str) -> Result<RsaPublicKey> {
+    let trimmed = pem.trim();
+    if trimmed.is_empty() {
+        return Err(Error::Crypto("Alipay public key is empty".to_string()));
+    }
+    RsaPublicKey::from_public_key_pem(trimmed)
+        .or_else(|_| RsaPublicKey::from_pkcs1_pem(trimmed))
+        .map_err(|error| Error::Crypto(format!("invalid Alipay public key: {error}")))
+}
+
+fn verify_with_key(public_key: &RsaPublicKey, content: &str, signature: &str) -> Result<bool> {
+    let signature_bytes = STANDARD.decode(signature)?;
+    let signature =
+        RsaSignature::try_from(signature_bytes.as_slice()).map_err(|_| Error::Signature)?;
+    let verifying_key = VerifyingKey::<Sha256>::new(public_key.clone());
+    Ok(verifying_key.verify(content.as_bytes(), &signature).is_ok())
+}
+
+/// Verifies raw RSA2 content against a base64 signature with the Alipay public key.
+///
+/// # Errors
+///
+/// Returns [`Error::Crypto`] for an invalid public key or [`Error::Signature`] when the
+/// base64 signature cannot be decoded into an RSA PKCS#1 v1.5 signature.
+pub fn verify_signature(
+    alipay_public_key_pem: &str,
+    content: &str,
+    signature: &str,
+) -> Result<bool> {
+    let public_key = load_public_key(alipay_public_key_pem)?;
+    verify_with_key(&public_key, content, signature)
+}
+
+/// Signs raw content with the Alipay application private key (RSA2 / SHA256withRSA).
+///
+/// # Errors
+///
+/// Returns a crypto error when the key is invalid.
+pub fn sign_content(private_key_pem: &str, content: &str) -> Result<String> {
+    let key = load_private_key(private_key_pem)?;
+    let signing_key = SigningKey::<Sha256>::new(key);
+    let signature = signing_key.sign(content.as_bytes());
+    Ok(STANDARD.encode(signature.to_bytes()))
+}
+
 /// Signs Alipay request parameters with the application private key (RSA2).
 ///
 /// # Errors
 ///
 /// Returns a crypto error when the key is invalid.
 pub fn sign_params(params: &BTreeMap<String, String>, private_key_pem: &str) -> Result<String> {
-    let key = load_private_key(private_key_pem)?;
-    let signing_key = SigningKey::<Sha256>::new(key);
-    let signature = signing_key.sign(sign_request_content(params).as_bytes());
-    Ok(STANDARD.encode(signature.to_bytes()))
+    sign_content(private_key_pem, &sign_request_content(params))
 }
 
 /// Builds a fully signed Alipay gateway request parameter set.

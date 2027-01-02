@@ -12,7 +12,9 @@ use rsa::pkcs8::{
 };
 use rsa::signature::{SignatureEncoding, Signer, Verifier};
 use sdkwork_open_alipay::client::{sign_request_content, verify_notify_content};
-use sdkwork_open_alipay::{AlipayClient, AlipayCredentials, AlipayTradePrecreateRequest};
+use sdkwork_open_alipay::{
+    AlipayClient, AlipayCredentials, AlipayTradePrecreateRequest, sign_content, verify_signature,
+};
 use sdkwork_open_core::test_support::MockTransport;
 use sdkwork_open_core::{Error, Result};
 use sha2::Sha256;
@@ -256,5 +258,20 @@ async fn mini_program_scene_uses_trade_create_and_returns_trade_no() -> Result<(
     let body = String::from_utf8_lossy(&request.body.unwrap_or_default()).into_owned();
     assert!(body.contains("alipay.trade.create"));
     assert!(body.contains("buyer_id"));
+    Ok(())
+}
+
+#[test]
+fn rsa2_content_signature_round_trips_and_rejects_tampering() -> Result<()> {
+    let (private, public) = test_keys()?;
+    let content = "app_id=2021000000000000&total_amount=12.34";
+    let signature = sign_content(&private, content)?;
+    assert!(verify_signature(&public, content, &signature)?);
+    assert!(!verify_signature(
+        &public,
+        "app_id=2021000000000000&total_amount=99.99",
+        &signature
+    )?);
+    assert!(verify_signature(&public, content, "not-base64!").is_err());
     Ok(())
 }

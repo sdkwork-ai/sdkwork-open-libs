@@ -22,10 +22,10 @@ pub mod models;
 pub mod provider;
 
 pub use client::{
-    AlipayClient, build_signed_request, load_private_key, parse_oauth_token_body, sign_params,
-    sign_request_content, verify_notify_content,
+    AlipayClient, build_signed_request, load_private_key, load_public_key, parse_oauth_token_body,
+    sign_content, sign_params, sign_request_content, verify_notify_content, verify_signature,
 };
-pub use config::{ALIPAY_AUTH_BASE, ALIPAY_GATEWAY, AlipayCredentials};
+pub use config::{ALIPAY_AUTH_BASE, ALIPAY_GATEWAY, ALIPAY_SANDBOX_GATEWAY, AlipayCredentials};
 pub use models::{
     AlipayAppAuthToken, AlipayNotify, AlipayOAuthToken, AlipayTradePagePayRequest,
     AlipayTradePrecreateRequest, AlipayTradePrecreateResponse, AlipayTradeQueryResponse,
