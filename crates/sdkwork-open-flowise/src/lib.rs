@@ -203,7 +203,7 @@ mod tests {
     fn parses_hits_with_top_k_and_score_fallback() -> Result<(), serde_json::Error> {
         let root = json!({"docs": [
             {"pageContent": "policy snippet", "metadata": {"source": "Policy Doc", "url": "file://policy.txt"}},
-            {"pageContent": "second", "metadata": {"title": "Second", "score": 0.25}}
+            {"pageContent": "second", "metadata": {"title": "Second", "score": 0.25, "url": "https://example/second"}}
         ]});
         let hits = parse_vector_query_hits(&root, 1)?;
         assert_eq!(hits.len(), 1);
@@ -211,11 +211,12 @@ mod tests {
         assert_eq!(hits[0].local_document_id, format!("Policy Doc#{chunk_id}"));
         assert_eq!(hits[0].title, "Policy Doc");
         assert_eq!(hits[0].snippet, "policy snippet");
-        assert_eq!(hits[0].source_uri.as_deref(), Some("file://policy.txt"));
+        assert_eq!(hits[0].source_uri.as_deref(), Some("Policy Doc"));
         assert_eq!(hits[0].score, Some(1.0));
         let all = parse_vector_query_hits(&root, 5)?;
         assert_eq!(all.len(), 2);
         assert_eq!(all[1].score, Some(0.25));
+        assert_eq!(all[1].source_uri.as_deref(), Some("https://example/second"));
         Ok(())
     }
 }
