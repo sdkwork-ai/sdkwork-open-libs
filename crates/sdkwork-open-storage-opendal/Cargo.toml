@@ -1,0 +1,25 @@
+[package]
+name = "sdkwork-open-storage-opendal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "OpenDAL-backed S3-compatible object storage adapter"
+
+[lib]
+name = "sdkwork_open_storage_opendal"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-storage-contract = { path = "../sdkwork-open-storage-contract" }
+async-trait.workspace = true
+http = "1.4"
+opendal = { version = "0.59.3", default-features = false, features = ["services-s3", "reqwest-rustls-tls", "executors-tokio"] }
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true
