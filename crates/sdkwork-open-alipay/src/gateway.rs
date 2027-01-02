@@ -249,6 +249,62 @@ pub fn parse_operation_response(
     })
 }
 
+/// Parses a percent-encoded Alipay notify form body.
+///
+/// # Errors
+///
+/// Returns a message when the body is not UTF-8 or a percent escape decodes to
+/// invalid UTF-8.
+pub fn parse_form_fields(body: &[u8]) -> Result<Vec<(String, String)>, String> {
+    let body = std::str::from_utf8(body)
+        .map_err(|error| format!("Alipay form body must be UTF-8: {error}"))?;
+    body.split('&')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let (key, value) = part.split_once('=').unwrap_or((part, ""));
+            Ok((
+                percent_decode_component(key)?,
+                percent_decode_component(value)?,
+            ))
+        })
+        .collect()
+}
+
+/// Decodes one Alipay form component, treating `+` as a space.
+///
+/// # Errors
+///
+/// Returns a message when the decoded bytes are not valid UTF-8.
+pub fn percent_decode_component(value: &str) -> Result<String, String> {
+    let bytes = value.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => {
+                decoded.push(b' ');
+                index += 1;
+            }
+            b'%' if index + 2 < bytes.len() => {
+                let high = (bytes[index + 1] as char).to_digit(16);
+                let low = (bytes[index + 2] as char).to_digit(16);
+                if let (Some(high), Some(low)) = (high, low) {
+                    decoded.push(((high << 4) | low) as u8);
+                    index += 3;
+                } else {
+                    decoded.push(b'%');
+                    index += 1;
+                }
+            }
+            byte => {
+                decoded.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8(decoded).map_err(|error| format!("Alipay percent escape is invalid: {error}"))
+}
+
 /// Returns the first value for a form field name.
 #[must_use]
 pub fn form_field_value(fields: &[(String, String)], key: &str) -> Option<String> {
@@ -472,6 +528,18 @@ mod tests {
                 .expect("parsed refund query");
         assert!(refund_query.raw_status.is_none());
         assert!(parse_operation_response(&json!({}), true).is_err());
+    }
+
+    #[test]
+    fn parses_percent_encoded_form_fields() {
+        let fields =
+            parse_form_fields(b"b=two+words&a=one&sign=ignored&empty=&enc=%E4%B8%AD%E6%96%87")
+                .expect("form fields");
+        assert_eq!(form_field_value(&fields, "b").as_deref(), Some("two words"));
+        assert_eq!(form_field_value(&fields, "enc").as_deref(), Some("中文"));
+        assert_eq!(form_field_value(&fields, "missing"), None);
+        assert_eq!(percent_decode_component("%ZZ"), Ok("%ZZ".to_string()));
+        assert!(parse_form_fields(&[0xff, 0xfe]).is_err());
     }
 
     #[test]

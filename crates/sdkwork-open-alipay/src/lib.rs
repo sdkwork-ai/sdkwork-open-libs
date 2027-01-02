@@ -32,8 +32,9 @@ pub use gateway::{
     METHOD_TRADE_CREATE, METHOD_TRADE_PAGE_PAY, METHOD_TRADE_PRECREATE, METHOD_TRADE_WAP_PAY,
     PRODUCT_FAST_INSTANT_TRADE_PAY, PRODUCT_QUICK_WAP_WAY, build_trade_biz_content,
     canonical_form_payload, decode_html_entities, extract_pay_form, form_field_value,
-    form_fields_to_json, method_for_key, normalize_redirect_response, parse_operation_response,
-    timeout_express_until, unwrap_response_payload,
+    form_fields_to_json, method_for_key, normalize_redirect_response, parse_form_fields,
+    parse_operation_response, percent_decode_component, timeout_express_until,
+    unwrap_response_payload,
 };
 pub use models::{
     AlipayAppAuthToken, AlipayNotify, AlipayOAuthToken, AlipayTradePagePayRequest,
