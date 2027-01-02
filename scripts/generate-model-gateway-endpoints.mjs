@@ -11,6 +11,7 @@ const sourcePaths = [
   path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'anthropic.rs'),
   path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'gemini.rs'),
   path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'openrouter.rs'),
+  path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'model_providers.rs'),
 ];
 const targets = [
   path.resolve(repoRoot, '..', 'sdkwork-cloudrouter', 'apps', 'sdkwork-cloudrouter-pc', 'packages', 'sdkwork-cloudrouter-pc-admin-upstream', 'src', 'generated', 'modelGatewayEndpoints.ts'),
@@ -31,6 +32,7 @@ const targets = [
   path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'packages', 'client', 'ui-sdkwork-voice-models', 'src', 'generated', 'modelGatewayEndpoints.ts'),
   path.resolve(repoRoot, '..', 'sdkwork-birdcoder2', 'packages', 'client', 'ui-sdkwork-music-models', 'src', 'generated', 'modelGatewayEndpoints.ts'),
   path.resolve(repoRoot, '..', 'sdkwork-video-cut', 'scripts', 'generated', 'modelGatewayEndpoints.generated.mjs'),
+  path.resolve(repoRoot, '..', 'sdkwork-models', 'tools', 'generated', 'modelGatewayEndpoints.generated.mjs'),
   path.resolve(repoRoot, '..', 'sdkwork-cloudrouter', 'scripts', 'generated', 'modelGatewayEndpoints.generated.mjs'),
 ];
 
@@ -46,7 +48,7 @@ function renderCatalog(target) {
   if (entries.length === 0) throw new Error('no model gateway endpoints found');
   const lines = [
     '// GENERATED FILE - DO NOT EDIT BY HAND.',
-    '// Source of truth: sdkwork-open-libs crates/sdkwork-open-model/src (model_gateway.rs, openai.rs, anthropic.rs, gemini.rs, openrouter.rs).',
+    '// Source of truth: sdkwork-open-libs crates/sdkwork-open-model/src (model_gateway.rs, openai.rs, anthropic.rs, gemini.rs, openrouter.rs, model_providers.rs).',
     '// Regenerate: node scripts/generate-model-gateway-endpoints.mjs --write',
     '// Verify:     node scripts/generate-model-gateway-endpoints.mjs --check',
     '',

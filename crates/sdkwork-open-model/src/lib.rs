@@ -14,3 +14,6 @@ pub mod gemini;
 
 /// OpenRouter endpoint metadata.
 pub mod openrouter;
+
+/// Additional model-provider endpoint metadata.
+pub mod model_providers;
