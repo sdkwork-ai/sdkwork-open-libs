@@ -1,0 +1,19 @@
+[package]
+name = "sdkwork-open-acme"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "ACME directory metadata and CA capability/CAA profiles"
+
+[lib]
+name = "sdkwork_open_acme"
+path = "src/lib.rs"
+
+[dependencies]
+url.workspace = true
+
+[lints]
+workspace = true
