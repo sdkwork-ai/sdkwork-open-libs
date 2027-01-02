@@ -4094,6 +4094,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-websearch"
+version = "0.4.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "urlencoding",
+]
+
+[[package]]
 name = "sdkwork-open-weibo"
 version = "0.4.0"
 dependencies = [
