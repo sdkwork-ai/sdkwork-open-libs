@@ -51,6 +51,7 @@ members = [
     "crates/sdkwork-open-open-web-ui",
     "crates/sdkwork-open-ragflow",
     "crates/sdkwork-open-onyx",
+    "crates/sdkwork-open-haystack",
     "crates/sdkwork-open-weaviate",
     "crates/sdkwork-open-github",
     "crates/sdkwork-open-huawei",
