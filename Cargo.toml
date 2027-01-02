@@ -49,6 +49,7 @@ members = [
     "crates/sdkwork-open-flowise",
     "crates/sdkwork-open-anythingllm",
     "crates/sdkwork-open-open-web-ui",
+    "crates/sdkwork-open-ragflow",
     "crates/sdkwork-open-weaviate",
     "crates/sdkwork-open-github",
     "crates/sdkwork-open-huawei",
