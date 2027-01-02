@@ -44,6 +44,7 @@ members = [
     "crates/sdkwork-open-dnspod",
     "crates/sdkwork-open-acme",
     "crates/sdkwork-open-qdrant",
+    "crates/sdkwork-open-weaviate",
     "crates/sdkwork-open-github",
     "crates/sdkwork-open-huawei",
     "crates/sdkwork-open-model",

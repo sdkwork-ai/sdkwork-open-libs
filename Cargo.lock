@@ -3587,6 +3587,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-weaviate"
+version = "0.4.0"
+dependencies = [
+ "percent-encoding",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sdkwork-open-weibo"
 version = "0.4.0"
 dependencies = [
