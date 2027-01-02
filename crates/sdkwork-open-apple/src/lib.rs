@@ -13,6 +13,7 @@
 
 #![warn(missing_docs)]
 
+pub mod apns;
 pub mod app_store;
 pub mod config;
 pub mod identity;
