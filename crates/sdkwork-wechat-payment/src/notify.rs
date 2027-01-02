@@ -122,10 +122,18 @@ pub fn verify_notification(
 ///
 /// Returns [`Error::Config`] for an invalid APIv3 key, [`Error::Crypto`] for decryption
 /// failure, or [`Error::Serialization`] when the plaintext is not the requested JSON type.
-pub fn decrypt_notification_resource<T: DeserializeOwned>(
+/// Decrypts an AES-256-GCM notification resource and returns plaintext bytes.
+///
+/// # Errors
+///
+/// Returns [`Error::Config`] for an invalid APIv3 key, [`Error::Crypto`] for decryption
+/// failure, or a base64 error for malformed ciphertext.
+pub fn decrypt_notification_bytes(
     api_v3_key: &str,
-    resource: &NotificationResource,
-) -> Result<DecryptedResource<T>> {
+    associated_data: Option<&str>,
+    nonce: &str,
+    ciphertext: &str,
+) -> Result<Vec<u8>> {
     let key = api_v3_key.as_bytes();
     if key.len() != 32 {
         return Err(Error::Config(
@@ -134,15 +142,15 @@ pub fn decrypt_notification_resource<T: DeserializeOwned>(
     }
     let cipher = Aes256Gcm::new_from_slice(key)
         .map_err(|_| Error::Config("invalid AES-256-GCM APIv3 key".to_string()))?;
-    let nonce_bytes = resource.nonce.as_bytes();
+    let nonce_bytes = nonce.as_bytes();
     if nonce_bytes.len() != 12 {
         return Err(Error::Crypto(
             "notification nonce must be 12 bytes".to_string(),
         ));
     }
-    let ciphertext = STANDARD.decode(resource.ciphertext.as_bytes())?;
-    let associated_data = resource.associated_data.as_deref().unwrap_or_default();
-    let plaintext = cipher
+    let ciphertext = STANDARD.decode(ciphertext.as_bytes())?;
+    let associated_data = associated_data.unwrap_or_default();
+    cipher
         .decrypt(
             Nonce::from_slice(nonce_bytes),
             Payload {
@@ -150,7 +158,25 @@ pub fn decrypt_notification_resource<T: DeserializeOwned>(
                 aad: associated_data.as_bytes(),
             },
         )
-        .map_err(|_| Error::Crypto("notification resource decryption failed".to_string()))?;
+        .map_err(|_| Error::Crypto("notification resource decryption failed".to_string()))
+}
+
+/// Decrypts an AES-256-GCM notification resource and deserializes it.
+///
+/// # Errors
+///
+/// Returns [`Error::Config`] for an invalid APIv3 key, [`Error::Crypto`] for decryption
+/// failure, or [`Error::Serialization`] when the plaintext is not the requested JSON type.
+pub fn decrypt_notification_resource<T: DeserializeOwned>(
+    api_v3_key: &str,
+    resource: &NotificationResource,
+) -> Result<DecryptedResource<T>> {
+    let plaintext = decrypt_notification_bytes(
+        api_v3_key,
+        resource.associated_data.as_deref(),
+        &resource.nonce,
+        &resource.ciphertext,
+    )?;
     let data = serde_json::from_slice(&plaintext)?;
     Ok(DecryptedResource {
         original_type: resource.original_type.clone(),

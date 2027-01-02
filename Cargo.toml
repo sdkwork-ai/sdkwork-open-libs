@@ -99,6 +99,7 @@ thiserror = "2"
 flate2 = "1.0"
 tokio = { version = "1.52", features = ["macros", "rt-multi-thread", "sync", "time"] }
 url = "2.5"
+x509-parser = "0.17"
 sdkwork-wechat-protocol = { path = "crates/sdkwork-wechat-protocol" }
 sdkwork-wechat-open-platform = { path = "crates/sdkwork-wechat-open-platform" }
 sdkwork-wechat-miniprogram = { path = "crates/sdkwork-wechat-miniprogram" }

@@ -14,6 +14,10 @@ use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::fmt;
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use x509_parser::parse_x509_certificate;
+use x509_parser::pem::parse_x509_pem;
 
 use crate::error::{Error, Result};
 
@@ -178,6 +182,43 @@ impl PlatformVerifier {
         let key = RsaPublicKey::from_public_key_pem(public_key_pem)
             .or_else(|_| RsaPublicKey::from_pkcs1_pem(public_key_pem))
             .map_err(|error| Error::Crypto(format!("invalid platform public key: {error}")))?;
+        Ok(Self { key: Arc::new(key) })
+    }
+
+    /// Loads a verifier from a PEM-encoded X.509 platform certificate, enforcing validity.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Crypto`] when the certificate is malformed, outside its validity window,
+    /// or does not contain an RSA public key.
+    pub fn from_certificate_pem(certificate_pem: &str) -> Result<Self> {
+        let (_, pem) = parse_x509_pem(certificate_pem.as_bytes())
+            .map_err(|error| Error::Crypto(format!("invalid platform certificate PEM: {error}")))?;
+        let (_, certificate) = parse_x509_certificate(&pem.contents)
+            .map_err(|error| Error::Crypto(format!("invalid platform certificate: {error}")))?;
+        let now = i64::try_from(
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_err(|error| Error::Crypto(error.to_string()))?
+                .as_secs(),
+        )
+        .map_err(|_| Error::Crypto("system time out of range".to_string()))?;
+        let not_before = certificate.validity.not_before.timestamp();
+        let not_after = certificate.validity.not_after.timestamp();
+        if now < not_before {
+            return Err(Error::Crypto(format!(
+                "platform certificate is not yet valid (notBefore {not_before})"
+            )));
+        }
+        if now > not_after {
+            return Err(Error::Crypto(format!(
+                "platform certificate expired at {not_after}; rotate the platform certificate"
+            )));
+        }
+        let key = RsaPublicKey::from_public_key_der(certificate.tbs_certificate.subject_pki.raw)
+            .map_err(|error| {
+                Error::Crypto(format!("invalid platform certificate public key: {error}"))
+            })?;
         Ok(Self { key: Arc::new(key) })
     }
 

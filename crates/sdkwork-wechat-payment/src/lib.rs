@@ -36,7 +36,7 @@ pub use direct::PaymentClient;
 pub use error::{Error, PaymentError, Result};
 pub use notify::{
     DecryptedResource, NotificationEnvelope, NotificationHeaders, NotificationResource,
-    verify_and_decrypt_notification, verify_notification,
+    decrypt_notification_bytes, verify_and_decrypt_notification, verify_notification,
 };
 pub use partner::PartnerPaymentClient;
 pub use sign::{AppPayParams, JsapiPayParams, MerchantSigner, PlatformVerifier};
