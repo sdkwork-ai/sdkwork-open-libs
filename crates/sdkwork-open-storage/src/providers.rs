@@ -494,6 +494,56 @@ pub fn provider(kind: &str) -> Option<&'static StorageProviderDescriptor> {
         .find(|entry| entry.provider_kind == kind)
 }
 
+/// Canonicalizes an operator-supplied storage provider key or alias.
+///
+/// Returns the canonical vendor key shared with [`provider_kind_from_endpoint`]
+/// (`aws_s3`, `aliyun_oss`, `alibaba_cloud_international`, `tencent_cos`,
+/// `tencent_cloud_international`, ..., `generic_s3_compatible`), or `None` when
+/// the key is not recognized.
+#[must_use]
+pub fn canonical_provider_kind(raw: &str) -> Option<&'static str> {
+    let normalized = raw.trim().to_ascii_lowercase();
+    let canonical = match normalized.as_str() {
+        "aws" | "aws_s3" | "amazon_s3" => "aws_s3",
+        "minio" => "minio",
+        "r2" | "cloudflare" | "cloudflare_r2" => "cloudflare_r2",
+        "oss" | "aliyun" | "aliyun_oss" | "alibaba_oss" => "aliyun_oss",
+        "aliyun_intl"
+        | "aliyun_international"
+        | "alibaba_cloud_international"
+        | "alibabacloud_intl" => "alibaba_cloud_international",
+        "cos" | "tencent" | "tencent_cos" => "tencent_cos",
+        "tencent_intl" | "tencent_international" | "tencent_cloud_international" | "cos_intl" => {
+            "tencent_cloud_international"
+        }
+        "obs" | "huawei" | "huawei_obs" => "huawei_obs",
+        "tos" | "volc" | "volcengine" | "volcengine_tos" | "volcano" | "volcano_tos"
+        | "bytedance_tos" => "volcengine_tos",
+        "bos" | "baidu" | "baidu_bos" => "baidu_bos",
+        "ks3" | "kingsoft" | "kingsoft_ks3" | "ksyun" => "kingsoft_ks3",
+        "kodo" | "qiniu" | "qiniu_kodo" => "qiniu_kodo",
+        "ecloud" | "china_mobile" | "china_mobile_ecloud" | "cmecloud" | "cmss" => {
+            "china_mobile_ecloud"
+        }
+        "eos" | "china_telecom" | "china_telecom_eos" | "ctyun" | "ctyun_eos" => {
+            "china_telecom_eos"
+        }
+        "unicom_wo" | "china_unicom" | "china_unicom_wo" | "wocloud" | "wo" => "china_unicom_wo",
+        "gcs" | "google_cloud_storage" | "google_storage" => "google_cloud_storage",
+        "b2" | "backblaze" | "backblaze_b2" => "backblaze_b2",
+        "wasabi" => "wasabi",
+        "spaces" | "digitalocean" | "digitalocean_spaces" | "do_spaces" => "digitalocean_spaces",
+        "linode" | "linode_object_storage" | "akamai" => "linode_object_storage",
+        "vultr" | "vultr_object_storage" => "vultr_object_storage",
+        "scaleway" | "scaleway_object_storage" | "scw" => "scaleway_object_storage",
+        "oci" | "oracle" | "oracle_cloud_storage" => "oracle_cloud_storage",
+        "ibm" | "ibm_cos" | "cos_ibm" => "ibm_cos",
+        "generic_s3" | "generic_s3_compatible" => "generic_s3_compatible",
+        _ => return None,
+    };
+    Some(canonical)
+}
+
 /// Classifies an operator-supplied S3 endpoint by its vendor host.
 ///
 /// Returns the canonical vendor key used by storage configuration
@@ -589,10 +639,101 @@ pub fn provider_kind_from_endpoint(raw: &str) -> Option<&'static str> {
     None
 }
 
+/// Builds the vendor regional S3-compatible endpoint for providers whose host
+/// embeds the region.
+///
+/// Supports Tencent COS (mainland and international) and Aliyun OSS (mainland
+/// and international). Returns `None` for other providers or an empty region.
+#[must_use]
+pub fn regional_endpoint(provider_kind: &str, region: &str) -> Option<String> {
+    let region = region.trim();
+    if region.is_empty() {
+        return None;
+    }
+    match provider_kind {
+        "tencent_cos" | "tencent_cloud_international" => {
+            Some(format!("https://cos.{region}.myqcloud.com"))
+        }
+        "aliyun_oss" | "alibaba_cloud_international" => {
+            Some(format!("https://oss-{region}.aliyuncs.com"))
+        }
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
     use super::*;
+
+    #[test]
+    fn regional_endpoint_builds_supported_vendor_hosts() {
+        assert_eq!(
+            regional_endpoint("tencent_cos", "ap-guangzhou").as_deref(),
+            Some("https://cos.ap-guangzhou.myqcloud.com")
+        );
+        assert_eq!(
+            regional_endpoint("tencent_cloud_international", "ap-singapore").as_deref(),
+            Some("https://cos.ap-singapore.myqcloud.com")
+        );
+        assert_eq!(
+            regional_endpoint("aliyun_oss", "cn-shanghai").as_deref(),
+            Some("https://oss-cn-shanghai.aliyuncs.com")
+        );
+        assert_eq!(
+            regional_endpoint("alibaba_cloud_international", "ap-southeast-1").as_deref(),
+            Some("https://oss-ap-southeast-1.aliyuncs.com")
+        );
+    }
+
+    #[test]
+    fn regional_endpoint_rejects_unknown_vendor_or_empty_region() {
+        assert!(regional_endpoint("s3_compatible", "us-east-1").is_none());
+        assert!(regional_endpoint("tencent_cos", "   ").is_none());
+    }
+
+    #[test]
+    fn regional_endpoint_matches_published_regional_table() {
+        for &(provider_kind, region, endpoint) in STORAGE_REGIONAL_ENDPOINTS {
+            assert_eq!(
+                regional_endpoint(provider_kind, region).as_deref(),
+                Some(endpoint)
+            );
+        }
+    }
+
+    #[test]
+    fn canonical_provider_kind_normalizes_vendor_aliases() {
+        assert_eq!(canonical_provider_kind("cloudflare"), Some("cloudflare_r2"));
+        assert_eq!(
+            canonical_provider_kind("aliyun_intl"),
+            Some("alibaba_cloud_international")
+        );
+        assert_eq!(
+            canonical_provider_kind("  COS_INTL "),
+            Some("tencent_cloud_international")
+        );
+        assert_eq!(
+            canonical_provider_kind("bytedance_tos"),
+            Some("volcengine_tos")
+        );
+        assert_eq!(
+            canonical_provider_kind("do_spaces"),
+            Some("digitalocean_spaces")
+        );
+        assert_eq!(
+            canonical_provider_kind("generic_s3"),
+            Some("generic_s3_compatible")
+        );
+        assert_eq!(canonical_provider_kind("aws"), Some("aws_s3"));
+    }
+
+    #[test]
+    fn canonical_provider_kind_rejects_unknown_keys() {
+        assert!(canonical_provider_kind("").is_none());
+        assert!(canonical_provider_kind("not-a-storage-vendor").is_none());
+        assert!(canonical_provider_kind("s3_compatible").is_none());
+    }
 
     #[test]
     fn every_provider_has_unique_kind_and_tls_metadata() {

@@ -56,6 +56,8 @@ members = [
     "crates/sdkwork-open-mqtt",
     "crates/sdkwork-open-weaviate",
     "crates/sdkwork-open-github",
+    "crates/sdkwork-open-goofish",
+    "crates/sdkwork-open-websearch",
     "crates/sdkwork-open-huawei",
     "crates/sdkwork-open-model",
     "crates/sdkwork-open-openai",
@@ -117,6 +119,7 @@ percent-encoding = "2.3"
 rand = "0.8"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 rumqttc = "0.24"
+rmpv = "1.3"
 rsa = { version = "0.9", features = ["sha2"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -125,6 +128,7 @@ sha2 = "0.10"
 thiserror = "2"
 flate2 = "1.0"
 tokio = { version = "1.52", features = ["macros", "rt-multi-thread", "sync", "time"] }
+urlencoding = "2"
 url = "2.5"
 x509-parser = "0.17"
 sdkwork-wechat-protocol = { path = "crates/sdkwork-wechat-protocol" }
