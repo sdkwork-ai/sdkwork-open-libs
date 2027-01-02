@@ -74,6 +74,49 @@ pub struct OAuthUserInfo {
     pub unionid: Option<String>,
 }
 
+/// Builds a WeChat web authorization URL for a direct app id.
+///
+/// The returned URL carries the `#wechat_redirect` fragment required by WeChat
+/// web authorization. Callers in service-provider mode use [`OAuthApi::authorize_url`]
+/// so `component_appid` is included.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for an empty redirect URI or state.
+pub fn authorize_url(app_id: &str, redirect_uri: &str, scope: &str, state: &str) -> Result<String> {
+    build_authorize_url(app_id, None, redirect_uri, scope, state)
+}
+
+fn build_authorize_url(
+    app_id: &str,
+    component_app_id: Option<&str>,
+    redirect_uri: &str,
+    scope: &str,
+    state: &str,
+) -> Result<String> {
+    if redirect_uri.is_empty() {
+        return Err(Error::InvalidInput(
+            "redirect_uri must not be empty".to_string(),
+        ));
+    }
+    if state.is_empty() {
+        return Err(Error::InvalidInput("state must not be empty".to_string()));
+    }
+    let mut query = form_urlencoded::Serializer::new(String::new());
+    query.append_pair("appid", app_id);
+    query.append_pair("redirect_uri", redirect_uri);
+    query.append_pair("response_type", "code");
+    query.append_pair("scope", scope);
+    query.append_pair("state", state);
+    if let Some(component_app_id) = component_app_id {
+        query.append_pair("component_appid", component_app_id);
+    }
+    Ok(format!(
+        "{OAUTH_AUTHORIZE_URL}?{}#wechat_redirect",
+        query.finish()
+    ))
+}
+
 /// Official account web OAuth API.
 #[derive(Clone, Debug)]
 pub struct OAuthApi {
@@ -95,28 +138,14 @@ impl OAuthApi {
     ///
     /// Returns [`Error::InvalidInput`] for an empty redirect URI or state.
     pub fn authorize_url(&self, redirect_uri: &str, scope: &str, state: &str) -> Result<String> {
-        if redirect_uri.is_empty() {
-            return Err(Error::InvalidInput(
-                "redirect_uri must not be empty".to_string(),
-            ));
-        }
-        if state.is_empty() {
-            return Err(Error::InvalidInput("state must not be empty".to_string()));
-        }
         let credentials = self.app.credentials();
-        let mut query = form_urlencoded::Serializer::new(String::new());
-        query.append_pair("appid", credentials.app_id());
-        query.append_pair("redirect_uri", redirect_uri);
-        query.append_pair("response_type", "code");
-        query.append_pair("scope", scope);
-        query.append_pair("state", state);
-        if let Some(component_app_id) = credentials.component_app_id() {
-            query.append_pair("component_appid", component_app_id);
-        }
-        Ok(format!(
-            "{OAUTH_AUTHORIZE_URL}?{}#wechat_redirect",
-            query.finish()
-        ))
+        build_authorize_url(
+            credentials.app_id(),
+            credentials.component_app_id(),
+            redirect_uri,
+            scope,
+            state,
+        )
     }
 
     /// Exchanges an OAuth code for an OAuth access token.
@@ -215,5 +244,37 @@ impl OAuthApi {
             .push("openid", openid.to_string());
         let _: serde_json::Value = self.app.api().get_no_token(OAUTH_AUTH_PATH, query).await?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_authorize_url_uses_app_id_scope_and_fragment() {
+        let built = authorize_url(
+            "wxappid",
+            "https://im.sdkwork.com/cb",
+            "snsapi_base",
+            "state1",
+        );
+        assert!(built.is_ok());
+        if let Ok(url) = built {
+            assert!(url.starts_with("https://open.weixin.qq.com/connect/oauth2/authorize?"));
+            assert!(url.contains("appid=wxappid"));
+            assert!(url.contains("redirect_uri=https%3A%2F%2Fim.sdkwork.com%2Fcb"));
+            assert!(url.contains("response_type=code"));
+            assert!(url.contains("scope=snsapi_base"));
+            assert!(url.contains("state=state1"));
+            assert!(url.ends_with("#wechat_redirect"));
+            assert!(!url.contains("component_appid="));
+        }
+    }
+
+    #[test]
+    fn direct_authorize_url_rejects_empty_redirect_and_state() {
+        assert!(authorize_url("wxappid", "", "snsapi_base", "state1").is_err());
+        assert!(authorize_url("wxappid", "https://example.com/cb", "snsapi_base", "").is_err());
     }
 }
