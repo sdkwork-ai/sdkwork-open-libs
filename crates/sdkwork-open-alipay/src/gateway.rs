@@ -192,7 +192,7 @@ pub fn timeout_express_until(
     let Some(expires_at) = expires_at.map(str::trim).filter(|value| !value.is_empty()) else {
         return Ok(None);
     };
-    let expires_at = chrono::DateTime::parse_from_rfc3339(expires_at)
+    let expires_at = DateTime::parse_from_rfc3339(expires_at)
         .map_err(|_| "expires_at must be an RFC3339 timestamp".to_string())?;
     let remaining_seconds = (expires_at.with_timezone(&Utc) - now).num_seconds();
     if remaining_seconds <= 0 {
@@ -439,9 +439,9 @@ mod tests {
 
     #[test]
     fn formats_timeout_express_against_the_supplied_clock() {
-        let now = chrono::DateTime::parse_from_rfc3339("2027-01-01T00:00:00Z")
+        let now = DateTime::parse_from_rfc3339("2027-01-01T00:00:00Z")
             .expect("now")
-            .with_timezone(&chrono::Utc);
+            .with_timezone(&Utc);
         assert_eq!(
             timeout_express_until(Some("2027-01-01T00:15:30Z"), now),
             Ok(Some("15m".to_string()))
