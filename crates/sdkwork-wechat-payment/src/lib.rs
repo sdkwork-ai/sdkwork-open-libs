@@ -37,7 +37,8 @@ pub use direct::PaymentClient;
 pub use error::{Error, PaymentError, Result};
 pub use notify::{
     DecryptedResource, NotificationEnvelope, NotificationHeaders, NotificationResource,
-    decrypt_notification_bytes, verify_and_decrypt_notification, verify_notification,
+    decrypt_notification_bytes, notification_sign_payload, verify_and_decrypt_notification,
+    verify_notification,
 };
 pub use partner::PartnerPaymentClient;
 pub use protocol::{

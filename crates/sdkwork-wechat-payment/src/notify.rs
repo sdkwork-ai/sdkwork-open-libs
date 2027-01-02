@@ -46,6 +46,22 @@ impl NotificationHeaders {
             serial: find("Wechatpay-Serial").unwrap_or_default(),
         })
     }
+
+    /// Returns the APIv3 notification signature headers as name/value pairs.
+    ///
+    /// An empty serial is omitted, matching WeChat's legacy certificate-serial behavior.
+    #[must_use]
+    pub fn to_pairs(&self) -> Vec<(String, String)> {
+        let mut headers = vec![
+            ("Wechatpay-Timestamp".to_string(), self.timestamp.clone()),
+            ("Wechatpay-Nonce".to_string(), self.nonce.clone()),
+            ("Wechatpay-Signature".to_string(), self.signature.clone()),
+        ];
+        if !self.serial.is_empty() {
+            headers.push(("Wechatpay-Serial".to_string(), self.serial.clone()));
+        }
+        headers
+    }
 }
 
 /// Notification envelope.
@@ -100,6 +116,12 @@ pub struct DecryptedResource<T> {
     pub data: T,
 }
 
+/// Builds the message covered by a WeChat Pay APIv3 callback notification signature.
+#[must_use]
+pub fn notification_sign_payload(timestamp: &str, nonce: &str, body: &str) -> String {
+    format!("{timestamp}\n{nonce}\n{body}\n")
+}
+
 /// Verifies a callback signature and parses the notification envelope.
 ///
 /// # Errors
@@ -111,7 +133,7 @@ pub fn verify_notification(
     headers: &NotificationHeaders,
     body: &str,
 ) -> Result<NotificationEnvelope> {
-    let message = format!("{}\n{}\n{}\n", headers.timestamp, headers.nonce, body);
+    let message = notification_sign_payload(&headers.timestamp, &headers.nonce, body);
     verifier.verify(&message, &headers.signature)?;
     Ok(serde_json::from_str(body)?)
 }
@@ -198,4 +220,36 @@ pub fn verify_and_decrypt_notification<T: DeserializeOwned>(
     let envelope = verify_notification(verifier, headers, body)?;
     let resource = decrypt_notification_resource(api_v3_key, &envelope.resource)?;
     Ok((envelope, resource))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_notification_sign_payload_and_header_pairs() {
+        assert_eq!(
+            notification_sign_payload("1700000000", "nonce-1", "{}"),
+            "1700000000\nnonce-1\n{}\n"
+        );
+        let headers = NotificationHeaders {
+            timestamp: "1700000000".to_string(),
+            nonce: "nonce-1".to_string(),
+            signature: "SIG".to_string(),
+            serial: "PUB_KEY_ID_1".to_string(),
+        };
+        let pairs = headers.to_pairs();
+        assert_eq!(pairs.len(), 4);
+        assert_eq!(pairs[0].0, "Wechatpay-Timestamp");
+        assert_eq!(pairs[0].1, "1700000000");
+        assert_eq!(pairs[1].0, "Wechatpay-Nonce");
+        assert_eq!(pairs[2].0, "Wechatpay-Signature");
+        assert_eq!(pairs[3].0, "Wechatpay-Serial");
+        assert_eq!(pairs[3].1, "PUB_KEY_ID_1");
+        let without_serial = NotificationHeaders {
+            serial: String::new(),
+            ..headers
+        };
+        assert_eq!(without_serial.to_pairs().len(), 3);
+    }
 }

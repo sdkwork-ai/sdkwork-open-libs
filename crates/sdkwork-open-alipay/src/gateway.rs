@@ -1,5 +1,6 @@
 //! Alipay open-gateway response envelopes, notify forms, and redirect products.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
 use chrono::{DateTime, Utc};
@@ -343,6 +344,79 @@ pub fn form_fields_to_json(fields: &[(String, String)]) -> Value {
     Value::Object(object)
 }
 
+/// Builds Alipay async-notify signing fields from either a JSON payload or an existing form body.
+///
+/// A JSON object is flattened into `key=value` fields (nested objects use dot-prefixed keys;
+/// arrays and nulls are skipped). An existing form body is used as-is minus its `sign` field.
+/// `sign_type` defaults to `RSA2`, `app_id` is filled when provided, and a missing `notify_id`
+/// is synthesized from `timestamp` so the payload remains a valid notify.
+///
+/// # Errors
+///
+/// Returns a message when the body is not a JSON object or contains a malformed form field.
+pub fn notify_sign_fields(
+    body: &str,
+    app_id: Option<&str>,
+    timestamp: i64,
+) -> Result<BTreeMap<String, String>, String> {
+    let trimmed = body.trim();
+    let mut fields = BTreeMap::new();
+    if trimmed.starts_with('{') {
+        let payload: Value = serde_json::from_str(trimmed)
+            .map_err(|error| format!("notification payload is not valid JSON: {error}"))?;
+        if !payload.is_object() {
+            return Err("notification payload must be a JSON object".to_string());
+        }
+        flatten_notify_json_fields("", &payload, &mut fields);
+    } else {
+        for pair in trimmed.split('&').filter(|pair| !pair.is_empty()) {
+            let Some((key, value)) = pair.split_once('=') else {
+                return Err("notification form payload contains a malformed field".to_string());
+            };
+            if key == "sign" {
+                continue;
+            }
+            fields.insert(key.to_owned(), value.to_owned());
+        }
+    }
+    if !fields.contains_key("sign_type") {
+        fields.insert("sign_type".to_owned(), "RSA2".to_owned());
+    }
+    if let Some(app_id) = app_id.map(str::trim).filter(|value| !value.is_empty()) {
+        fields
+            .entry("app_id".to_owned())
+            .or_insert(app_id.to_owned());
+    }
+    fields
+        .entry("notify_id".to_owned())
+        .or_insert_with(|| format!("sdkwork-notify-{timestamp}"));
+    Ok(fields)
+}
+
+fn flatten_notify_json_fields(prefix: &str, value: &Value, out: &mut BTreeMap<String, String>) {
+    match value {
+        Value::Object(object) => {
+            for (key, value) in object {
+                let next = if prefix.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{prefix}.{key}")
+                };
+                flatten_notify_json_fields(&next, value, out);
+            }
+        }
+        Value::Null | Value::Array(_) => {}
+        Value::String(text) => {
+            out.insert(prefix.to_owned(), text.clone());
+        }
+        Value::Bool(boolean) => {
+            out.insert(prefix.to_owned(), boolean.to_string());
+        }
+        Value::Number(number) => {
+            out.insert(prefix.to_owned(), number.to_string());
+        }
+    }
+}
 /// Extracts the Alipay cashier form and its action URL from gateway HTML.
 ///
 /// Returns `None` when the text does not contain a form element.
@@ -586,5 +660,46 @@ mod tests {
             bare["redirect_url"],
             json!("https://cashier.alipay.com/pay")
         );
+    }
+
+    #[test]
+    fn builds_notify_sign_fields_from_json_and_forms() {
+        let json_fields = notify_sign_fields(
+            r#"{"out_trade_no":"T-1","total_amount":"9.90","buyer_logon_id":"b***@example.com"}"#,
+            Some("2021000000000000"),
+            1700000000,
+        );
+        assert!(json_fields.is_ok());
+        if let Ok(fields) = json_fields {
+            assert_eq!(fields.get("out_trade_no").map(String::as_str), Some("T-1"));
+            assert_eq!(fields.get("total_amount").map(String::as_str), Some("9.90"));
+            assert_eq!(fields.get("sign_type").map(String::as_str), Some("RSA2"));
+            assert_eq!(
+                fields.get("app_id").map(String::as_str),
+                Some("2021000000000000")
+            );
+            assert_eq!(
+                fields.get("notify_id").map(String::as_str),
+                Some("sdkwork-notify-1700000000")
+            );
+        }
+
+        let form_fields = notify_sign_fields(
+            "out_trade_no=T-2&total_amount=5.00&sign=OLD&app_id=APP",
+            Some("IGNORED"),
+            1700000001,
+        );
+        assert!(form_fields.is_ok());
+        if let Ok(fields) = form_fields {
+            assert_eq!(fields.get("out_trade_no").map(String::as_str), Some("T-2"));
+            assert_eq!(fields.get("app_id").map(String::as_str), Some("APP"));
+            assert!(!fields.contains_key("sign"));
+            assert_eq!(
+                fields.get("notify_id").map(String::as_str),
+                Some("sdkwork-notify-1700000001")
+            );
+        }
+        assert!(notify_sign_fields("[1,2]", None, 1).is_err());
+        assert!(notify_sign_fields("broken-field", None, 1).is_err());
     }
 }
