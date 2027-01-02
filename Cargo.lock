@@ -3374,6 +3374,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-qdrant"
+version = "0.4.0"
+dependencies = [
+ "percent-encoding",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sdkwork-open-resend"
 version = "0.4.0"
 dependencies = [

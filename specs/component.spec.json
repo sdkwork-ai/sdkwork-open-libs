@@ -162,6 +162,7 @@
       "sdkwork-open-cloudflare",
       "sdkwork-open-dnspod",
       "sdkwork-open-acme",
+      "sdkwork-open-qdrant",
       "sdkwork-open-github",
       "sdkwork-open-huawei",
       "sdkwork-open-model",
