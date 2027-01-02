@@ -41,6 +41,7 @@ members = [
     "crates/sdkwork-open-github",
     "crates/sdkwork-open-huawei",
     "crates/sdkwork-open-model",
+    "crates/sdkwork-open-openai",
 ]
 
 [workspace.package]
