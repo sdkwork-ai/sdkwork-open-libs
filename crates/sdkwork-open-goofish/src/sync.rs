@@ -84,7 +84,6 @@ fn rmpv_key_to_string(value: RmpValue) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use base64::Engine as _;
     use serde_json::json;
 
     #[test]
