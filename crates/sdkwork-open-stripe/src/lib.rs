@@ -16,6 +16,10 @@ use url::form_urlencoded;
 pub const STRIPE_API_BASE: &str = "https://api.stripe.com";
 /// Allowed clock skew for Stripe webhook signatures.
 pub const STRIPE_WEBHOOK_TOLERANCE_SECONDS: i64 = 300;
+/// Stripe PaymentIntent collection path.
+pub const PAYMENT_INTENTS_PATH: &str = "/v1/payment_intents";
+/// Stripe refunds collection path.
+pub const REFUNDS_PATH: &str = "/v1/refunds";
 
 /// Stripe API client.
 #[derive(Clone)]
@@ -173,7 +177,7 @@ impl StripeClient {
         for (key, value) in metadata {
             form.push((format!("metadata[{key}]"), value.clone()));
         }
-        self.post_form("/v1/payment_intents", form, None).await
+        self.post_form(PAYMENT_INTENTS_PATH, form, None).await
     }
     /// Retrieves a PaymentIntent.
     ///
@@ -181,7 +185,7 @@ impl StripeClient {
     ///
     /// Returns transport or provider errors.
     pub async fn retrieve_payment_intent(&self, id: &str) -> Result<Value> {
-        self.get(&format!("/v1/payment_intents/{id}")).await
+        self.get(&payment_intent_path(id)).await
     }
     /// Verifies a Stripe webhook signature at the current time.
     #[must_use]
@@ -213,6 +217,150 @@ impl StripeClient {
     /// Returns an error when the body is not valid JSON.
     pub fn webhook_event_id(&self, body: &[u8]) -> Result<Option<String>> {
         webhook_event_id(body)
+    }
+}
+
+/// Builds the Stripe PaymentIntent detail path.
+#[must_use]
+pub fn payment_intent_path(payment_intent_id: &str) -> String {
+    format!("{PAYMENT_INTENTS_PATH}/{payment_intent_id}")
+}
+
+/// Builds the Stripe PaymentIntent cancel path.
+#[must_use]
+pub fn cancel_payment_intent_path(payment_intent_id: &str) -> String {
+    format!("{PAYMENT_INTENTS_PATH}/{payment_intent_id}/cancel")
+}
+
+/// Builds the Stripe refund detail path.
+#[must_use]
+pub fn refund_path(refund_id: &str) -> String {
+    format!("{REFUNDS_PATH}/{refund_id}")
+}
+
+/// Builds the Stripe refund list path filtered by PaymentIntent with a 100-row page.
+#[must_use]
+pub fn refunds_for_payment_intent_path(payment_intent_id: &str) -> String {
+    let mut serializer = form_urlencoded::Serializer::new(String::new());
+    serializer.append_pair("payment_intent", payment_intent_id);
+    serializer.append_pair("limit", "100");
+    format!("{REFUNDS_PATH}?{}", serializer.finish())
+}
+
+/// Stripe resource identity extracted from an API response.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StripeOperationResponse {
+    /// Stripe resource id (`id`).
+    pub native_id: String,
+    /// Stripe resource status (`status`) when reported.
+    pub raw_status: Option<String>,
+}
+
+/// Extracts the resource id and status from a Stripe API response object.
+///
+/// # Errors
+///
+/// Returns an error message when the response has no string `id`.
+pub fn parse_operation_response(response: &Value) -> Result<StripeOperationResponse, String> {
+    let native_id = response
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "Stripe response is missing id".to_string())?
+        .to_owned();
+    Ok(StripeOperationResponse {
+        native_id,
+        raw_status: response
+            .get("status")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+    })
+}
+
+/// Finds a Stripe refund row by its `metadata.refund_no`.
+#[must_use]
+pub fn find_refund_by_merchant_no<'a>(response: &'a Value, refund_no: &str) -> Option<&'a Value> {
+    response
+        .get("data")
+        .and_then(Value::as_array)
+        .and_then(|items| {
+            items.iter().find(|item| {
+                item.get("metadata")
+                    .and_then(|metadata| metadata.get("refund_no"))
+                    .and_then(Value::as_str)
+                    == Some(refund_no)
+            })
+        })
+}
+
+/// Returns whether a Stripe list response reports another page.
+#[must_use]
+pub fn response_has_more(response: &Value) -> bool {
+    response.get("has_more").and_then(Value::as_bool) == Some(true)
+}
+
+/// Appends one Stripe `metadata[key]` form field when the value is scalar.
+///
+/// String values are trimmed and omitted when empty; numbers and booleans are
+/// rendered as text. Null, arrays, and objects are not sent.
+pub fn push_metadata_form_value(
+    form: &mut Vec<(String, String)>,
+    key: &str,
+    value: &Value,
+) -> bool {
+    let encoded = match value {
+        Value::String(value) => {
+            let value = value.trim();
+            (!value.is_empty()).then(|| value.to_string())
+        }
+        Value::Number(value) => Some(value.to_string()),
+        Value::Bool(value) => Some(value.to_string()),
+        _ => None,
+    };
+    if let Some(value) = encoded {
+        form.push((format!("metadata[{key}]"), value));
+        true
+    } else {
+        false
+    }
+}
+
+/// Maps an internal refund reason to Stripe's `reason` vocabulary.
+#[must_use]
+pub fn refund_reason(reason: Option<&str>) -> Option<&'static str> {
+    match reason.map(str::trim).filter(|value| !value.is_empty()) {
+        Some("duplicate") => Some("duplicate"),
+        Some("fraudulent") => Some("fraudulent"),
+        Some("requested_by_customer" | "customer_requested" | "user_requested") => {
+            Some("requested_by_customer")
+        }
+        Some(_) => Some("requested_by_customer"),
+        None => None,
+    }
+}
+
+/// Maps an internal cancellation reason to Stripe's `cancellation_reason` vocabulary.
+#[must_use]
+pub fn cancellation_reason(reason: Option<&str>) -> Option<&'static str> {
+    match reason.map(str::trim).filter(|value| !value.is_empty()) {
+        Some("duplicate") => Some("duplicate"),
+        Some("fraudulent") => Some("fraudulent"),
+        Some("requested_by_customer" | "customer_requested" | "user_requested") => {
+            Some("requested_by_customer")
+        }
+        Some("abandoned") => Some("abandoned"),
+        Some(_) => Some("requested_by_customer"),
+        None => None,
+    }
+}
+
+/// Maps a control-plane method key to Stripe `payment_method_types[]` values.
+#[must_use]
+pub fn payment_method_types_for_key(method_key: &str) -> Option<&'static [&'static str]> {
+    match method_key {
+        "stripe_card" | "stripe_apple_pay" | "stripe_google_pay" => Some(&["card"]),
+        "stripe_alipay" => Some(&["alipay"]),
+        "stripe_wechat_pay" => Some(&["wechat_pay"]),
+        _ => None,
     }
 }
 
@@ -329,6 +477,102 @@ mod tests {
         let body = String::from_utf8(request.body.expect("body")).expect("utf8");
         assert!(body.contains("amount=1234"));
         assert!(body.contains("currency=usd"));
+    }
+
+    #[test]
+    fn maps_paths_operation_responses_and_refunds() -> Result<(), String> {
+        assert_eq!(payment_intent_path("pi_1"), "/v1/payment_intents/pi_1");
+        assert_eq!(
+            cancel_payment_intent_path("pi_1"),
+            "/v1/payment_intents/pi_1/cancel"
+        );
+        assert_eq!(refund_path("re_1"), "/v1/refunds/re_1");
+        assert_eq!(
+            refunds_for_payment_intent_path("pi_1"),
+            "/v1/refunds?payment_intent=pi_1&limit=100"
+        );
+
+        let response = serde_json::json!({"id":"pi_1","status":"requires_payment_method"});
+        let parsed = parse_operation_response(&response)?;
+        assert_eq!(parsed.native_id, "pi_1");
+        assert_eq!(
+            parsed.raw_status.as_deref(),
+            Some("requires_payment_method")
+        );
+        assert!(parse_operation_response(&serde_json::json!({})).is_err());
+
+        let list = serde_json::json!({
+            "data": [{"id": "re_1", "metadata": {"refund_no": "refund-1"}}],
+            "has_more": true
+        });
+        assert_eq!(
+            find_refund_by_merchant_no(&list, "refund-1")
+                .and_then(|item| item.get("id"))
+                .and_then(Value::as_str),
+            Some("re_1")
+        );
+        assert!(find_refund_by_merchant_no(&list, "missing").is_none());
+        assert!(response_has_more(&list));
+        assert!(!response_has_more(&serde_json::json!({"data": []})));
+        Ok(())
+    }
+
+    #[test]
+    fn maps_metadata_reasons_and_payment_method_types() {
+        let mut form = Vec::new();
+        assert!(push_metadata_form_value(
+            &mut form,
+            "order_id",
+            &serde_json::json!(" order-1 ")
+        ));
+        assert!(push_metadata_form_value(
+            &mut form,
+            "attempt",
+            &serde_json::json!(3)
+        ));
+        assert!(push_metadata_form_value(
+            &mut form,
+            "paid",
+            &serde_json::json!(true)
+        ));
+        assert!(!push_metadata_form_value(
+            &mut form,
+            "empty",
+            &serde_json::json!("  ")
+        ));
+        assert!(!push_metadata_form_value(
+            &mut form,
+            "nested",
+            &serde_json::json!({"a": 1})
+        ));
+        assert_eq!(
+            form,
+            vec![
+                ("metadata[order_id]".to_string(), "order-1".to_string()),
+                ("metadata[attempt]".to_string(), "3".to_string()),
+                ("metadata[paid]".to_string(), "true".to_string()),
+            ]
+        );
+
+        assert_eq!(refund_reason(None), None);
+        assert_eq!(refund_reason(Some("  ")), None);
+        assert_eq!(refund_reason(Some("duplicate")), Some("duplicate"));
+        assert_eq!(
+            refund_reason(Some("customer_requested")),
+            Some("requested_by_customer")
+        );
+        assert_eq!(cancellation_reason(Some("abandoned")), Some("abandoned"));
+        assert_eq!(cancellation_reason(None), None);
+
+        assert_eq!(
+            payment_method_types_for_key("stripe_card"),
+            Some(&["card"][..])
+        );
+        assert_eq!(
+            payment_method_types_for_key("stripe_wechat_pay"),
+            Some(&["wechat_pay"][..])
+        );
+        assert!(payment_method_types_for_key("wechat_native").is_none());
     }
 
     #[test]
