@@ -2,6 +2,34 @@
 
 use serde_json::{Value, json};
 
+use crate::sign::PlatformVerifier;
+
+/// Builds the canonical APIv3 request signing payload.
+#[must_use]
+pub fn request_sign_payload(
+    method: &str,
+    path: &str,
+    timestamp: &str,
+    nonce: &str,
+    body: &str,
+) -> String {
+    format!("{method}\n{path}\n{timestamp}\n{nonce}\n{body}\n")
+}
+
+/// Builds the WeChat Pay APIv3 Authorization header from a request signature.
+#[must_use]
+pub fn authorization_header(
+    mch_id: &str,
+    serial_no: &str,
+    nonce: &str,
+    timestamp: &str,
+    signature: &str,
+) -> String {
+    format!(
+        "WECHATPAY2-SHA256-RSA2048 mchid=\"{mch_id}\",nonce_str=\"{nonce}\",signature=\"{signature}\",timestamp=\"{timestamp}\",serial_no=\"{serial_no}\""
+    )
+}
+
 /// Native QR transaction endpoint.
 pub const TRANSACTION_NATIVE_PATH: &str = "/v3/pay/transactions/native";
 /// JSAPI/mini-program transaction endpoint.
@@ -131,6 +159,116 @@ pub fn parse_operation_response(response: &Value) -> Result<WeChatPayOperationRe
     })
 }
 
+/// Required signature metadata from a WeChat Pay APIv3 response.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResponseSignatureHeaders {
+    /// `Wechatpay-Timestamp` header value.
+    pub timestamp: String,
+    /// `Wechatpay-Nonce` header value.
+    pub nonce: String,
+    /// `Wechatpay-Signature` header value.
+    pub signature: String,
+    /// `Wechatpay-Serial` header value when present.
+    pub serial: Option<String>,
+}
+
+/// Extracts the signature headers from a WeChat Pay APIv3 response.
+///
+/// # Errors
+///
+/// Returns an error message when timestamp, nonce, or signature is missing.
+pub fn parse_response_signature_headers(
+    headers: &[(String, String)],
+) -> Result<ResponseSignatureHeaders, String> {
+    let header = |name: &str| {
+        headers
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+    };
+    let timestamp = header("wechatpay-timestamp");
+    let nonce = header("wechatpay-nonce");
+    let signature = header("wechatpay-signature");
+    let missing = [
+        ("wechatpay-timestamp", timestamp.is_none()),
+        ("wechatpay-nonce", nonce.is_none()),
+        ("wechatpay-signature", signature.is_none()),
+    ]
+    .into_iter()
+    .filter_map(|(name, missing)| missing.then_some(name))
+    .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        return Err(format!(
+            "WeChat Pay response is missing required signature headers: {}",
+            missing.join(", ")
+        ));
+    }
+    Ok(ResponseSignatureHeaders {
+        timestamp: timestamp.unwrap_or_default(),
+        nonce: nonce.unwrap_or_default(),
+        signature: signature.unwrap_or_default(),
+        serial: header("wechatpay-serial"),
+    })
+}
+
+/// Validates response signature headers/serial/body and builds the signed payload.
+///
+/// Returns `(signing_payload, signature)` for the caller's platform verifier.
+///
+/// # Errors
+///
+/// Returns an error message when headers are missing, the serial does not
+/// match, or the body is not UTF-8.
+pub fn signed_response_payload(
+    headers: &[(String, String)],
+    configured_serial: Option<&str>,
+    body: &[u8],
+) -> Result<(String, String), String> {
+    let headers = parse_response_signature_headers(headers)?;
+    if let Some(configured) = configured_serial {
+        match headers.serial.as_deref() {
+            Some(header_serial) if header_serial == configured => {}
+            Some(_) => {
+                return Err(
+                    "WeChat Pay response wechatpay-serial does not match the configured verification serial"
+                        .to_string(),
+                );
+            }
+            None => {
+                return Err(
+                    "WeChat Pay response header wechatpay-serial is required when a verification serial is configured"
+                        .to_string(),
+                );
+            }
+        }
+    }
+    let body = std::str::from_utf8(body)
+        .map_err(|error| format!("WeChat Pay response body must be UTF-8: {error}"))?;
+    Ok((
+        format!("{}\n{}\n{body}\n", headers.timestamp, headers.nonce),
+        headers.signature,
+    ))
+}
+
+/// Verifies a WeChat Pay APIv3 response signature and configured serial.
+///
+/// # Errors
+///
+/// Returns an error message when headers/serial/body validation fails or the
+/// RSA signature does not verify.
+pub fn verify_signed_response(
+    verifier: &PlatformVerifier,
+    configured_serial: Option<&str>,
+    headers: &[(String, String)],
+    body: &[u8],
+) -> Result<(), String> {
+    let (payload, signature) = signed_response_payload(headers, configured_serial, body)?;
+    verifier
+        .verify(&payload, &signature)
+        .map_err(|_| "WeChat Pay response signature verification failed".to_string())
+}
+
 /// Parses the webhook event id from a raw body.
 #[must_use]
 pub fn webhook_event_id(body: &[u8]) -> Option<String> {
@@ -153,6 +291,44 @@ pub fn webhook_timestamp_is_fresh(timestamp: &str, now: u64, tolerance_seconds: 
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn builds_request_signatures_and_authorization_headers() {
+        assert_eq!(
+            request_sign_payload(
+                "POST",
+                "/v3/pay/transactions/native",
+                "1720000000",
+                "nonce-1",
+                "{\"a\":1}"
+            ),
+            "POST\n/v3/pay/transactions/native\n1720000000\nnonce-1\n{\"a\":1}\n"
+        );
+        assert_eq!(
+            authorization_header("1900000109", "SERIAL", "nonce-1", "1720000000", "sign-1"),
+            "WECHATPAY2-SHA256-RSA2048 mchid=\"1900000109\",nonce_str=\"nonce-1\",signature=\"sign-1\",timestamp=\"1720000000\",serial_no=\"SERIAL\""
+        );
+    }
+
+    #[test]
+    fn parses_response_signature_headers_and_rejects_missing() {
+        let headers = vec![
+            ("Wechatpay-Timestamp".to_string(), "1720000000".to_string()),
+            ("Wechatpay-Nonce".to_string(), "nonce-1".to_string()),
+            ("Wechatpay-Signature".to_string(), "sign-1".to_string()),
+            ("Wechatpay-Serial".to_string(), "SERIAL".to_string()),
+        ];
+        let parsed = parse_response_signature_headers(&headers);
+        assert!(parsed.is_ok());
+        if let Ok(parsed) = parsed {
+            assert_eq!(parsed.timestamp, "1720000000");
+            assert_eq!(parsed.nonce, "nonce-1");
+            assert_eq!(parsed.signature, "sign-1");
+            assert_eq!(parsed.serial.as_deref(), Some("SERIAL"));
+        }
+        let error = parse_response_signature_headers(&[]).err();
+        assert!(error.is_some_and(|message| message.contains("wechatpay-timestamp")));
+    }
 
     #[test]
     fn maps_product_keys_and_builds_checkout_paths() {

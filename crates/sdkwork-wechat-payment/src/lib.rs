@@ -41,10 +41,11 @@ pub use notify::{
 };
 pub use partner::PartnerPaymentClient;
 pub use protocol::{
-    DOMESTIC_REFUND_PATH, TRANSACTION_APP_PATH, TRANSACTION_H5_PATH, TRANSACTION_JSAPI_PATH,
-    TRANSACTION_NATIVE_PATH, WeChatPayOperationResponse, app_invoke_params, app_pay_sign_payload,
-    jsapi_invoke_params, jsapi_pay_sign_payload, parse_operation_response, pay_path_for_key,
-    refund_query_path, transaction_close_path, transaction_query_path, webhook_event_id,
-    webhook_timestamp_is_fresh,
+    DOMESTIC_REFUND_PATH, ResponseSignatureHeaders, TRANSACTION_APP_PATH, TRANSACTION_H5_PATH,
+    TRANSACTION_JSAPI_PATH, TRANSACTION_NATIVE_PATH, WeChatPayOperationResponse, app_invoke_params,
+    app_pay_sign_payload, authorization_header, jsapi_invoke_params, jsapi_pay_sign_payload,
+    parse_operation_response, parse_response_signature_headers, pay_path_for_key,
+    refund_query_path, request_sign_payload, signed_response_payload, transaction_close_path,
+    transaction_query_path, verify_signed_response, webhook_event_id, webhook_timestamp_is_fresh,
 };
 pub use sign::{AppPayParams, JsapiPayParams, MerchantSigner, PlatformVerifier};
