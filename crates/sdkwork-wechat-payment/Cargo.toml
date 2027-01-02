@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "WeChat Pay APIv3 and APIv2 client with direct and service-provider modes"
+description = "WeChat Pay APIv3 and APIv2 client with direct and service-provider modes and checkout protocol helpers"
 
 [lib]
 name = "sdkwork_wechat_payment"
