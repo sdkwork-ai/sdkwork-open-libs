@@ -7,7 +7,7 @@
 
 use std::fmt;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
 use sdkwork_open_core::{Error, HttpMethod, HttpRequest, HttpTransport, Result};
@@ -1465,6 +1465,84 @@ pub async fn verify_provider_id_token(provider_code: &str, id_token: &str) -> Re
     verify_rs256_id_token(id_token, &keys)
 }
 
+/// Decodes an OIDC `id_token` payload and validates its issuer, audience, and expiry claims.
+///
+/// This only inspects the payload; it does not verify the token signature. Call
+/// [`verify_provider_id_token`] or [`verify_rs256_id_token`] first when the token
+/// must be proven to come from the provider.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidResponse`] for a malformed base64url/JSON payload, an
+/// invalid Apple issuer, an audience mismatch, or a missing/expired `exp` claim.
+pub fn validate_id_token_claims(
+    id_token: &str,
+    provider_code: &str,
+    client_id: &str,
+) -> Result<Value> {
+    let mut segments = id_token.trim().split('.');
+    let Some(_header) = segments.next() else {
+        return Err(Error::InvalidResponse(
+            "OIDC id_token is malformed: missing payload".to_string(),
+        ));
+    };
+    let Some(payload) = segments.next() else {
+        return Err(Error::InvalidResponse(
+            "OIDC id_token is malformed: missing payload".to_string(),
+        ));
+    };
+    if payload.is_empty() {
+        return Err(Error::InvalidResponse(
+            "OIDC id_token is malformed: empty payload".to_string(),
+        ));
+    }
+    let decoded = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(payload)
+        .map_err(|_| {
+            Error::InvalidResponse("OIDC id_token payload is not valid base64url".to_string())
+        })?;
+    let claims: Value = serde_json::from_slice(&decoded).map_err(|_| {
+        Error::InvalidResponse("OIDC id_token payload is not valid JSON".to_string())
+    })?;
+    if !claims.is_object() {
+        return Err(Error::InvalidResponse(
+            "OIDC id_token payload is not a JSON object".to_string(),
+        ));
+    }
+    if provider_code == "apple" && claims.get("iss").and_then(Value::as_str) != Some(APPLE_ISSUER) {
+        return Err(Error::InvalidResponse(
+            "Apple id_token issuer is invalid".to_string(),
+        ));
+    }
+    let audience_matches = match claims.get("aud") {
+        Some(Value::String(value)) => value == client_id,
+        Some(Value::Array(values)) => values.iter().any(|value| value.as_str() == Some(client_id)),
+        _ => false,
+    };
+    if !client_id.trim().is_empty() && !audience_matches {
+        return Err(Error::InvalidResponse(
+            "OIDC id_token audience does not match the OAuth client".to_string(),
+        ));
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    match claims.get("exp").and_then(Value::as_u64) {
+        Some(exp) if exp > now => {}
+        Some(_) => {
+            return Err(Error::InvalidResponse(
+                "OIDC id_token has expired".to_string(),
+            ));
+        }
+        None => {
+            return Err(Error::InvalidResponse(
+                "OIDC id_token is missing its expiry".to_string(),
+            ));
+        }
+    }
+    Ok(claims)
+}
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
@@ -1764,6 +1842,79 @@ mod tests {
         assert!(parse_wechat_mini_program_phone_response(r#"{"errcode":0}"#).is_err());
     }
 
+    fn unsigned_oidc_token(payload: Value) -> String {
+        use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+        format!(
+            "{}.{}.{}",
+            URL_SAFE_NO_PAD.encode(br#"{"alg":"ES256"}"#),
+            URL_SAFE_NO_PAD.encode(serde_json::to_vec(&payload).expect("payload")),
+            URL_SAFE_NO_PAD.encode(b"signature")
+        )
+    }
+
+    #[test]
+    fn validates_oidc_id_token_claims_and_rejects_bad_claims() {
+        let exp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_secs())
+            .unwrap_or(0)
+            + 300;
+        let token = unsigned_oidc_token(json!({
+            "iss": APPLE_ISSUER,
+            "aud": "com.example.web",
+            "sub": "apple-sub-1",
+            "email": "user@example.com",
+            "exp": exp
+        }));
+        let claims = validate_id_token_claims(&token, "apple", "com.example.web").expect("claims");
+        assert_eq!(claims["sub"], "apple-sub-1");
+        assert_eq!(claims["email"], "user@example.com");
+
+        let array_audience = unsigned_oidc_token(json!({
+            "iss": APPLE_ISSUER,
+            "aud": ["com.other.app", "com.example.web"],
+            "exp": exp
+        }));
+        assert!(validate_id_token_claims(&array_audience, "apple", "com.example.web").is_ok());
+
+        let wrong_issuer = unsigned_oidc_token(json!({
+            "iss": "https://evil.example", "aud": "com.example.web", "exp": exp
+        }));
+        assert!(
+            validate_id_token_claims(&wrong_issuer, "apple", "com.example.web")
+                .expect_err("issuer")
+                .to_string()
+                .contains("issuer")
+        );
+
+        let wrong_audience = unsigned_oidc_token(json!({
+            "iss": APPLE_ISSUER, "aud": "com.other.app", "exp": exp
+        }));
+        assert!(
+            validate_id_token_claims(&wrong_audience, "apple", "com.example.web")
+                .expect_err("audience")
+                .to_string()
+                .contains("audience")
+        );
+
+        let expired = unsigned_oidc_token(json!({
+            "iss": APPLE_ISSUER, "aud": "com.example.web", "exp": 1
+        }));
+        assert!(
+            validate_id_token_claims(&expired, "apple", "com.example.web")
+                .expect_err("expired")
+                .to_string()
+                .contains("expired")
+        );
+
+        let missing_exp = unsigned_oidc_token(json!({
+            "iss": APPLE_ISSUER, "aud": "com.example.web"
+        }));
+        assert!(validate_id_token_claims(&missing_exp, "apple", "com.example.web").is_err());
+        assert!(validate_id_token_claims("not-a-jwt", "apple", "com.example.web").is_err());
+    }
+
+    #[test]
     #[test]
     fn verifies_a_signed_rs256_id_token_and_rejects_tampering() {
         use rsa::RsaPrivateKey;
