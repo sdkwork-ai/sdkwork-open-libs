@@ -494,6 +494,101 @@ pub fn provider(kind: &str) -> Option<&'static StorageProviderDescriptor> {
         .find(|entry| entry.provider_kind == kind)
 }
 
+/// Classifies an operator-supplied S3 endpoint by its vendor host.
+///
+/// Returns the canonical vendor key used by storage configuration
+/// (`aws_s3`, `aliyun_oss`, `alibaba_cloud_international`, `tencent_cos`,
+/// `tencent_cloud_international`, ...), or `None` when the endpoint is not a
+/// recognized vendor host. Mainland and international endpoints of the same
+/// vendor are distinguished where their host/region spelling differs.
+#[must_use]
+pub fn provider_kind_from_endpoint(raw: &str) -> Option<&'static str> {
+    let normalized = raw.trim().to_ascii_lowercase();
+    if normalized.is_empty() {
+        return None;
+    }
+    // Cloudflare R2's account-scoped host is `<account>.r2.cloudflarestorage.com`;
+    // the bare `r2.dev` public host is not a storage endpoint.
+    if normalized.contains(".r2.cloudflarestorage.com") {
+        return Some("cloudflare_r2");
+    }
+    // Alibaba's mainland (`oss-cn-*`) and international (`oss-*-intl`) hosts share
+    // the domain; the region spelling selects the descriptor.
+    if normalized.contains("aliyuncs.com") {
+        if normalized.contains("-intl") {
+            return Some("alibaba_cloud_international");
+        }
+        return Some("aliyun_oss");
+    }
+    if normalized.contains(".myqcloud.com") || normalized.contains(".cos.tencentcos") {
+        // International COS hosts carry `intl` in the region segment.
+        if normalized.contains("intl") || normalized.contains("cos-intl") {
+            return Some("tencent_cloud_international");
+        }
+        return Some("tencent_cos");
+    }
+    if normalized.contains(".myhuaweicloud.com") {
+        return Some("huawei_obs");
+    }
+    if normalized.contains(".volces.com") || normalized.contains("volcengine") {
+        return Some("volcengine_tos");
+    }
+    if normalized.contains("bcebos.com") {
+        return Some("baidu_bos");
+    }
+    if normalized.contains("ks3-cn") || normalized.contains("ksyuncs.com") {
+        return Some("kingsoft_ks3");
+    }
+    if normalized.contains("qiniucs.com") || normalized.contains("kodo") {
+        return Some("qiniu_kodo");
+    }
+    if normalized.contains("cmecloud.cn") {
+        return Some("china_mobile_ecloud");
+    }
+    // China Telecom's real endpoint is `ooscn-<region>.ctyunapi.cn` (hyphen).
+    if normalized.contains("ctyun.cn") || normalized.contains("ctyunapi.cn") {
+        return Some("china_telecom_eos");
+    }
+    if normalized.contains("wocloud.com") || normalized.contains("wos.com.cn") {
+        return Some("china_unicom_wo");
+    }
+    if normalized.contains("storage.googleapis.com") {
+        return Some("google_cloud_storage");
+    }
+    if normalized.contains("backblazeb2.com") {
+        return Some("backblaze_b2");
+    }
+    if normalized.contains("wasabisys.com") {
+        return Some("wasabi");
+    }
+    if normalized.contains("digitaloceanspaces.com") {
+        return Some("digitalocean_spaces");
+    }
+    if normalized.contains("linodeobjects.com") {
+        return Some("linode_object_storage");
+    }
+    if normalized.contains("vultrobjects.com") {
+        return Some("vultr_object_storage");
+    }
+    if normalized.contains("scw.cloud") {
+        return Some("scaleway_object_storage");
+    }
+    if normalized.contains("oraclecloud.com") {
+        return Some("oracle_cloud_storage");
+    }
+    if normalized.contains("cloud-object-storage") || normalized.contains(".ibm.com") {
+        return Some("ibm_cos");
+    }
+    // AWS endpoints use the `aws_s3` profile key (metadata is `S3_COMPATIBLE`).
+    if normalized.contains("amazonaws.com") {
+        return Some("aws_s3");
+    }
+    if normalized.contains("minio") || normalized.contains("127.0.0.1:9000") {
+        return Some("minio");
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
@@ -536,5 +631,46 @@ mod tests {
             assert!(endpoint.starts_with("https://"));
             assert!(seen.insert((*kind, *region)));
         }
+    }
+
+    #[test]
+    fn classifies_vendor_endpoints_from_hosts() {
+        assert_eq!(
+            provider_kind_from_endpoint("https://s3.us-east-1.amazonaws.com"),
+            Some("aws_s3")
+        );
+        assert_eq!(
+            provider_kind_from_endpoint("https://oss-cn-hangzhou.aliyuncs.com"),
+            Some("aliyun_oss")
+        );
+        assert_eq!(
+            provider_kind_from_endpoint("https://oss-ap-southeast-1-intl.aliyuncs.com"),
+            Some("alibaba_cloud_international")
+        );
+        assert_eq!(
+            provider_kind_from_endpoint("https://cos.ap-guangzhou.myqcloud.com"),
+            Some("tencent_cos")
+        );
+        assert_eq!(
+            provider_kind_from_endpoint("https://cos.ap-singapore.myqcloud.com"),
+            Some("tencent_cloud_international")
+        );
+        assert_eq!(
+            provider_kind_from_endpoint("https://ooscn-shanghai.ctyunapi.cn"),
+            Some("china_telecom_eos")
+        );
+        assert_eq!(
+            provider_kind_from_endpoint("https://acct.r2.cloudflarestorage.com"),
+            Some("cloudflare_r2")
+        );
+        assert_eq!(
+            provider_kind_from_endpoint("http://127.0.0.1:9000"),
+            Some("minio")
+        );
+        assert_eq!(provider_kind_from_endpoint("  "), None);
+        assert_eq!(
+            provider_kind_from_endpoint("https://storage.example.com"),
+            None
+        );
     }
 }
