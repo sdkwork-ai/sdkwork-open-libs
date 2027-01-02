@@ -141,28 +141,34 @@ impl PublishApi {
 mod tests {
     use super::*;
 
-    fn parse_submit(json: &str) -> SubmitPublishResponse {
-        match serde_json::from_str(json) {
-            Ok(response) => response,
-            Err(error) => panic!("submit publish response: {error}"),
+    #[test]
+    fn submit_response_accepts_string_and_numeric_identifiers() {
+        let text = serde_json::from_str::<SubmitPublishResponse>(
+            r#"{"publish_id":"PUBLISH_ID_1","msg_data_id":"MSG_1"}"#,
+        );
+        assert!(text.is_ok());
+        if let Ok(text) = text {
+            assert_eq!(text.publish_id, "PUBLISH_ID_1");
+            assert_eq!(text.msg_data_id.as_deref(), Some("MSG_1"));
+        }
+
+        let numeric = serde_json::from_str::<SubmitPublishResponse>(
+            r#"{"publish_id":100000001,"msg_data_id":206227730}"#,
+        );
+        assert!(numeric.is_ok());
+        if let Ok(numeric) = numeric {
+            assert_eq!(numeric.publish_id, "100000001");
+            assert_eq!(numeric.msg_data_id.as_deref(), Some("206227730"));
         }
     }
 
     #[test]
-    fn submit_response_accepts_string_and_numeric_identifiers() {
-        let text = parse_submit(r#"{"publish_id":"PUBLISH_ID_1","msg_data_id":"MSG_1"}"#);
-        assert_eq!(text.publish_id, "PUBLISH_ID_1");
-        assert_eq!(text.msg_data_id.as_deref(), Some("MSG_1"));
-
-        let numeric = parse_submit(r#"{"publish_id":100000001,"msg_data_id":206227730}"#);
-        assert_eq!(numeric.publish_id, "100000001");
-        assert_eq!(numeric.msg_data_id.as_deref(), Some("206227730"));
-    }
-
-    #[test]
     fn submit_response_defaults_missing_identifiers() {
-        let missing = parse_submit("{}");
-        assert!(missing.publish_id.is_empty());
-        assert!(missing.msg_data_id.is_none());
+        let missing = serde_json::from_str::<SubmitPublishResponse>("{}");
+        assert!(missing.is_ok());
+        if let Ok(missing) = missing {
+            assert!(missing.publish_id.is_empty());
+            assert!(missing.msg_data_id.is_none());
+        }
     }
 }
