@@ -1915,7 +1915,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn verifies_a_signed_rs256_id_token_and_rejects_tampering() {
         use rsa::RsaPrivateKey;
         use rsa::pkcs1v15::{SigningKey, VerifyingKey};
