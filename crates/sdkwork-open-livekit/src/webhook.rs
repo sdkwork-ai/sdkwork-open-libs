@@ -37,7 +37,7 @@ pub fn verify_webhook_signature(secret: &str, payload: &[u8], signature: &str) -
     if token.split('.').count() == 3 {
         return verify_livekit_webhook_jwt(secret, payload, token);
     }
-    sdkwork_open_core::webhook::verify_hmac_sha256_payload(secret, payload, token)
+    webhook::verify_hmac_sha256_payload(secret, payload, token)
 }
 
 fn verify_livekit_webhook_jwt(secret: &str, payload: &[u8], token: &str) -> Result<()> {
