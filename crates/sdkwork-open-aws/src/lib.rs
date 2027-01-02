@@ -23,6 +23,9 @@ const AWS_ENCODE: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'.')
     .remove(b'~');
 
+/// S3 SigV4 presigned URL helpers.
+pub mod s3_presign;
+
 /// AWS credentials.
 #[derive(Clone)]
 pub struct AwsCredentials {
