@@ -135,7 +135,8 @@
     "apple.app-store-server",
     "apple.pay",
     "rtc.token.volcengine",
-    "messaging.email.smtp"
+    "messaging.email.smtp",
+    "messaging.email.imap"
   ],
   "contracts": {
     "layerRole": "sdk-facade",
@@ -184,7 +185,8 @@
       "sdkwork-open-agora",
       "sdkwork-open-livekit",
       "sdkwork-open-volcengine",
-      "sdkwork-open-smtp"
+      "sdkwork-open-smtp",
+      "sdkwork-open-imap"
     ],
     "providedPorts": [],
     "requiredPorts": [],

@@ -1,0 +1,24 @@
+[package]
+name = "sdkwork-open-imap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "IMAP mailbox synchronization adapter for SDKWork open-platform clients"
+
+[lib]
+name = "sdkwork_open_imap"
+path = "src/lib.rs"
+
+[dependencies]
+async-imap = { version = "0.10.4", default-features = false, features = ["runtime-tokio"] }
+futures-util = "0.3.31"
+thiserror.workspace = true
+tokio.workspace = true
+tokio-rustls = "0.26.2"
+webpki-roots = "0.26.8"
+
+[lints]
+workspace = true

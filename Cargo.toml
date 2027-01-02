@@ -19,6 +19,7 @@ members = [
     "crates/sdkwork-open",
     "crates/sdkwork-open-payment",
     "crates/sdkwork-open-smtp",
+    "crates/sdkwork-open-imap",
     "crates/sdkwork-open-volcengine",
     "crates/sdkwork-open-livekit",
     "crates/sdkwork-open-agora",
