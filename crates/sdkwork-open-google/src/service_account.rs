@@ -25,6 +25,32 @@ use crate::oauth::GoogleToken;
 const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const JWT_BEARER_GRANT: &str = "urn:ietf:params:oauth:grant-type:jwt-bearer";
 
+/// Builds the `application/x-www-form-urlencoded` token-request body for a
+/// service-account JWT assertion.
+#[must_use]
+pub fn jwt_bearer_token_form(assertion: &str) -> String {
+    form_urlencoded::Serializer::new(String::new())
+        .append_pair("grant_type", JWT_BEARER_GRANT)
+        .append_pair("assertion", assertion)
+        .finish()
+}
+
+/// Parses a Google OAuth token response into a [`GoogleToken`].
+///
+/// # Errors
+///
+/// Returns serialization errors or [`Error::InvalidResponse`] when the payload does not
+/// carry an access token.
+pub fn parse_google_token_response(value: &serde_json::Value) -> Result<GoogleToken> {
+    let token: GoogleToken = serde_json::from_value(value.clone())?;
+    if token.access_token.is_empty() {
+        return Err(Error::InvalidResponse(
+            "Google token response did not contain access_token".to_string(),
+        ));
+    }
+    Ok(token)
+}
+
 /// Google service account.
 #[derive(Clone)]
 pub struct GoogleServiceAccount {
@@ -166,10 +192,7 @@ impl GoogleServiceAccountTokenProvider {
 
     async fn fetch(&self) -> Result<AccessToken> {
         let assertion = self.account.fresh_jwt_assertion()?;
-        let form = form_urlencoded::Serializer::new(String::new())
-            .append_pair("grant_type", JWT_BEARER_GRANT)
-            .append_pair("assertion", &assertion)
-            .finish();
+        let form = jwt_bearer_token_form(&assertion);
         let request = HttpRequest::new(HttpMethod::Post, &self.account.token_uri)
             .header("Accept", "application/json")
             .raw_body(form.into_bytes(), "application/x-www-form-urlencoded");
@@ -197,12 +220,7 @@ impl GoogleServiceAccountTokenProvider {
                 status: Some(response.status),
             });
         }
-        let token: GoogleToken = serde_json::from_value(value)?;
-        if token.access_token.is_empty() {
-            return Err(Error::InvalidResponse(
-                "Google token response did not contain access_token".to_string(),
-            ));
-        }
+        let token = parse_google_token_response(&value)?;
         let lifetime = if token.expires_in == 0 {
             3600
         } else {
@@ -254,5 +272,26 @@ impl AccessTokenProvider for GoogleServiceAccountTokenProvider {
         {
             *guard = None;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_jwt_bearer_form_and_parses_google_tokens() {
+        let form = jwt_bearer_token_form("header.payload.signature");
+        assert!(form.contains("grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer"));
+        assert!(form.contains("assertion=header.payload.signature"));
+        let parsed = parse_google_token_response(
+            &serde_json::json!({"access_token":"token","expires_in":3600}),
+        );
+        assert!(parsed.is_ok());
+        if let Ok(token) = parsed {
+            assert_eq!(token.access_token, "token");
+            assert_eq!(token.expires_in, 3600);
+        }
+        assert!(parse_google_token_response(&serde_json::json!({"expires_in":3600})).is_err());
     }
 }
