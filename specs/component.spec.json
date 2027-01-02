@@ -167,6 +167,7 @@
       "sdkwork-open-ragflow",
       "sdkwork-open-onyx",
       "sdkwork-open-haystack",
+      "sdkwork-open-huggingface",
       "sdkwork-open-cloudflare",
       "sdkwork-open-dnspod",
       "sdkwork-open-acme",

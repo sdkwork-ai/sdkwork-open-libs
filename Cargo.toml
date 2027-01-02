@@ -52,6 +52,7 @@ members = [
     "crates/sdkwork-open-ragflow",
     "crates/sdkwork-open-onyx",
     "crates/sdkwork-open-haystack",
+    "crates/sdkwork-open-huggingface",
     "crates/sdkwork-open-weaviate",
     "crates/sdkwork-open-github",
     "crates/sdkwork-open-huawei",
@@ -97,6 +98,7 @@ aes-gcm = "0.10"
 async-trait = "0.1"
 base64 = "0.22"
 cbc = "0.1"
+hf-hub = "0.4"
 hex = "0.4"
 hmac = "0.12"
 md-5 = "0.10"

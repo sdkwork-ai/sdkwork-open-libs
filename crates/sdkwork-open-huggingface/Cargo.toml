@@ -1,0 +1,19 @@
+[package]
+name = "sdkwork-open-huggingface"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "HuggingFace Hub client ownership and re-export"
+
+[lib]
+name = "sdkwork_open_huggingface"
+path = "src/lib.rs"
+
+[dependencies]
+hf-hub.workspace = true
+
+[lints]
+workspace = true
