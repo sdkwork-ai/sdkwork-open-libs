@@ -261,7 +261,9 @@ pub struct StripeOperationResponse {
 /// # Errors
 ///
 /// Returns an error message when the response has no string `id`.
-pub fn parse_operation_response(response: &Value) -> Result<StripeOperationResponse, String> {
+pub fn parse_operation_response(
+    response: &Value,
+) -> std::result::Result<StripeOperationResponse, String> {
     let native_id = response
         .get("id")
         .and_then(Value::as_str)
@@ -480,7 +482,7 @@ mod tests {
     }
 
     #[test]
-    fn maps_paths_operation_responses_and_refunds() -> Result<(), String> {
+    fn maps_paths_operation_responses_and_refunds() -> std::result::Result<(), String> {
         assert_eq!(payment_intent_path("pi_1"), "/v1/payment_intents/pi_1");
         assert_eq!(
             cancel_payment_intent_path("pi_1"),
