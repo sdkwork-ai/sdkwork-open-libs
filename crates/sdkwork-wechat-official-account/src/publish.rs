@@ -141,25 +141,27 @@ impl PublishApi {
 mod tests {
     use super::*;
 
+    fn parse_submit(json: &str) -> SubmitPublishResponse {
+        match serde_json::from_str(json) {
+            Ok(response) => response,
+            Err(error) => panic!("submit publish response: {error}"),
+        }
+    }
+
     #[test]
     fn submit_response_accepts_string_and_numeric_identifiers() {
-        let text: SubmitPublishResponse =
-            serde_json::from_str(r#"{"publish_id":"PUBLISH_ID_1","msg_data_id":"MSG_1"}"#)
-                .expect("string identifiers");
+        let text = parse_submit(r#"{"publish_id":"PUBLISH_ID_1","msg_data_id":"MSG_1"}"#);
         assert_eq!(text.publish_id, "PUBLISH_ID_1");
         assert_eq!(text.msg_data_id.as_deref(), Some("MSG_1"));
 
-        let numeric: SubmitPublishResponse =
-            serde_json::from_str(r#"{"publish_id":100000001,"msg_data_id":206227730}"#)
-                .expect("numeric identifiers");
+        let numeric = parse_submit(r#"{"publish_id":100000001,"msg_data_id":206227730}"#);
         assert_eq!(numeric.publish_id, "100000001");
         assert_eq!(numeric.msg_data_id.as_deref(), Some("206227730"));
     }
 
     #[test]
     fn submit_response_defaults_missing_identifiers() {
-        let missing: SubmitPublishResponse =
-            serde_json::from_str("{}").expect("missing identifiers");
+        let missing = parse_submit("{}");
         assert!(missing.publish_id.is_empty());
         assert!(missing.msg_data_id.is_none());
     }
