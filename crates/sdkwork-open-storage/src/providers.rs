@@ -652,7 +652,7 @@ mod tests {
             Some("tencent_cos")
         );
         assert_eq!(
-            provider_kind_from_endpoint("https://cos.ap-singapore.myqcloud.com"),
+            provider_kind_from_endpoint("https://cos.ap-singapore-intl.myqcloud.com"),
             Some("tencent_cloud_international")
         );
         assert_eq!(
