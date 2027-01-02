@@ -8,6 +8,14 @@ pub const DEEPSEEK_API_ORIGIN: &str = "https://api.deepseek.com";
 pub const DEEPSEEK_API_BASE_URL: &str = "https://api.deepseek.com/v1";
 /// DeepSeek Anthropic-compatible API base URL.
 pub const DEEPSEEK_ANTHROPIC_BASE_URL: &str = "https://api.deepseek.com/anthropic";
+/// DeepSeek Anthropic-compatible API v1 base URL.
+pub const DEEPSEEK_ANTHROPIC_V1_BASE_URL: &str = "https://api.deepseek.com/anthropic/v1";
+/// DeepSeek tools API base URL.
+pub const DEEPSEEK_TOOLS_API_BASE_URL: &str = "https://api.deepseek.com/v1/tools";
+/// DeepSeek web search endpoint.
+pub const DEEPSEEK_TOOLS_SEARCH_URL: &str = "https://api.deepseek.com/v1/tools/search";
+/// DeepSeek official model listing endpoint.
+pub const DEEPSEEK_MODELS_URL: &str = "https://api.deepseek.com/models";
 /// Moonshot (Kimi) OpenAI-compatible API base URL.
 pub const MOONSHOT_API_BASE_URL: &str = "https://api.moonshot.cn/v1";
 /// Moonshot (Kimi) Anthropic-compatible API base URL.
@@ -47,6 +55,10 @@ mod tests {
             DEEPSEEK_API_ORIGIN,
             DEEPSEEK_API_BASE_URL,
             DEEPSEEK_ANTHROPIC_BASE_URL,
+            DEEPSEEK_ANTHROPIC_V1_BASE_URL,
+            DEEPSEEK_TOOLS_API_BASE_URL,
+            DEEPSEEK_TOOLS_SEARCH_URL,
+            DEEPSEEK_MODELS_URL,
             MOONSHOT_API_BASE_URL,
             MOONSHOT_ANTHROPIC_BASE_URL,
             ZHIPU_API_ORIGIN,
