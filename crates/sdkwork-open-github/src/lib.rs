@@ -11,6 +11,7 @@ mod oauth;
 mod public_api;
 mod rest;
 mod types;
+mod webhook;
 
 /// GitHub repository import client and helpers.
 pub use import::{
@@ -26,6 +27,11 @@ pub use rest::GitHubRestClient;
 /// GitHub provider response models.
 pub use types::{
     GitHubApiIssue, GitHubApiOwner, GitHubApiRelease, GitHubApiRepository, GitHubApiUser,
+};
+
+/// GitHub webhook verification and push-event parsing.
+pub use webhook::{
+    GitHubPushEvent, GitHubWebhookError, verify_webhook_signature, webhook_signature_header,
 };
 
 /// GitHub API base URL.
