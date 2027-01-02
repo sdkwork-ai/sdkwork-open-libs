@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "PayPal Orders API client"
+description = "PayPal Orders API client and response helpers"
 
 [lib]
 name = "sdkwork_open_paypal"

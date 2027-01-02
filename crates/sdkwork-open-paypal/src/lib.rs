@@ -302,11 +302,173 @@ impl PayPalClient {
     }
 }
 
+/// Normalized PayPal order or refund response fields.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PayPalOperationResponse {
+    /// PayPal resource id (`id`).
+    pub native_id: String,
+    /// PayPal resource status (`status`) when reported.
+    pub raw_status: Option<String>,
+    /// PayPal approval link (`links[rel=approve].href`) when reported.
+    pub approve_url: Option<String>,
+}
+
+fn parse_operation_response(
+    response: &Value,
+    missing_id_message: &str,
+    include_approve_url: bool,
+) -> std::result::Result<PayPalOperationResponse, String> {
+    let native_id = response
+        .get("id")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .ok_or_else(|| missing_id_message.to_string())?;
+    let approve_url = if include_approve_url {
+        response
+            .get("links")
+            .and_then(Value::as_array)
+            .and_then(|links| {
+                links
+                    .iter()
+                    .find(|link| link.get("rel").and_then(Value::as_str) == Some("approve"))
+                    .and_then(|link| link.get("href"))
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
+    } else {
+        None
+    };
+    Ok(PayPalOperationResponse {
+        native_id,
+        raw_status: response
+            .get("status")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        approve_url,
+    })
+}
+
+/// Parses a PayPal order response.
+///
+/// # Errors
+///
+/// Returns an error message when the response has no string `id`.
+pub fn parse_order_response(
+    response: &Value,
+) -> std::result::Result<PayPalOperationResponse, String> {
+    parse_operation_response(response, "PayPal order response is missing id", true)
+}
+
+/// Parses a PayPal refund response.
+///
+/// # Errors
+///
+/// Returns an error message when the response has no string `id`.
+pub fn parse_refund_response(
+    response: &Value,
+) -> std::result::Result<PayPalOperationResponse, String> {
+    parse_operation_response(response, "PayPal refund response is missing id", false)
+}
+
+/// Extracts the first capture resource with an id from a PayPal order.
+#[must_use]
+pub fn capture_resource(order: &Value) -> Option<&Value> {
+    order
+        .pointer("/purchase_units/0/payments/captures/0")
+        .filter(|capture| capture.get("id").and_then(Value::as_str).is_some())
+}
+
+/// Maps a PayPal webhook event type to the order/capture status vocabulary.
+///
+/// Refund events stay `None` on the payment: refund completeness is tracked
+/// on refund rows by the refund webhook family, never on the attempt status.
+#[must_use]
+pub fn event_payment_status(event_type: &str) -> Option<&'static str> {
+    match event_type.trim().to_ascii_uppercase().as_str() {
+        "PAYMENT.CAPTURE.COMPLETED" | "CHECKOUT.ORDER.COMPLETED" => Some("COMPLETED"),
+        "CHECKOUT.ORDER.APPROVED" => Some("APPROVED"),
+        "PAYMENT.CAPTURE.PENDING" => Some("PENDING"),
+        "PAYMENT.CAPTURE.DENIED" | "PAYMENT.CAPTURE.DECLINED" => Some("DECLINED"),
+        "PAYMENT.CAPTURE.REVERSED" | "CHECKOUT.ORDER.VOIDED" => Some("VOIDED"),
+        _ => None,
+    }
+}
+
+/// Returns whether a value is a URL/path-safe PayPal resource id.
+#[must_use]
+pub fn is_valid_resource_id(value: &str) -> bool {
+    !value.is_empty() && !value.contains('/') && !value.contains('?') && !value.contains('#')
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
     use super::*;
     use sdkwork_open_core::test_support::MockTransport;
+
+    #[test]
+    fn parses_order_and_refund_responses() -> std::result::Result<(), String> {
+        let order = parse_order_response(&serde_json::json!({
+            "id": "5O190127TN364715T",
+            "status": "CREATED",
+            "links": [
+                {"rel": "self", "href": "https://api-m.paypal.com/v2/checkout/orders/5O190127TN364715T"},
+                {"rel": "approve", "href": "https://www.paypal.com/checkoutnow?token=5O190127TN364715T"}
+            ]
+        }))?;
+        assert_eq!(order.native_id, "5O190127TN364715T");
+        assert_eq!(order.raw_status.as_deref(), Some("CREATED"));
+        assert_eq!(
+            order.approve_url.as_deref(),
+            Some("https://www.paypal.com/checkoutnow?token=5O190127TN364715T")
+        );
+        assert!(parse_order_response(&serde_json::json!({})).is_err());
+
+        let refund = parse_refund_response(&serde_json::json!({
+            "id": "REFUND-1",
+            "status": "COMPLETED"
+        }))?;
+        assert_eq!(refund.native_id, "REFUND-1");
+        assert_eq!(refund.raw_status.as_deref(), Some("COMPLETED"));
+        assert!(refund.approve_url.is_none());
+        assert!(parse_refund_response(&serde_json::json!({})).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn extracts_capture_resources_events_and_resource_ids() {
+        let order = serde_json::json!({
+            "purchase_units": [{
+                "payments": {"captures": [{"id": "CAPTURE-1", "status": "COMPLETED"}]}
+            }]
+        });
+        assert_eq!(
+            capture_resource(&order)
+                .and_then(|capture| capture.get("id"))
+                .and_then(Value::as_str),
+            Some("CAPTURE-1")
+        );
+        assert!(
+            capture_resource(&serde_json::json!({
+                "purchase_units": [{"payments": {"captures": [{}]}}]
+            }))
+            .is_none()
+        );
+
+        assert_eq!(
+            event_payment_status("payment.capture.completed"),
+            Some("COMPLETED")
+        );
+        assert_eq!(
+            event_payment_status("PAYMENT.CAPTURE.DECLINED"),
+            Some("DECLINED")
+        );
+        assert_eq!(event_payment_status("PAYMENT.CAPTURE.REFUNDED"), None);
+        assert!(is_valid_resource_id("5O190127TN364715T"));
+        assert!(!is_valid_resource_id(""));
+        assert!(!is_valid_resource_id("orders/1"));
+        assert!(!is_valid_resource_id("orders?x=1"));
+    }
 
     #[tokio::test]
     async fn creates_an_order_with_bearer_token() {
