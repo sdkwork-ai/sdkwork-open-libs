@@ -57,6 +57,7 @@ members = [
     "crates/sdkwork-open-weaviate",
     "crates/sdkwork-open-github",
     "crates/sdkwork-open-goofish",
+    "crates/sdkwork-open-websearch",
     "crates/sdkwork-open-huawei",
     "crates/sdkwork-open-model",
     "crates/sdkwork-open-openai",
@@ -127,6 +128,7 @@ sha2 = "0.10"
 thiserror = "2"
 flate2 = "1.0"
 tokio = { version = "1.52", features = ["macros", "rt-multi-thread", "sync", "time"] }
+urlencoding = "2"
 url = "2.5"
 x509-parser = "0.17"
 sdkwork-wechat-protocol = { path = "crates/sdkwork-wechat-protocol" }
