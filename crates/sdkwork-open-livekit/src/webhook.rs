@@ -189,7 +189,7 @@ mod tests {
     fn accepts_legacy_bearer_and_raw_hmac_signatures_but_rejects_tampering() {
         let secret = "livekit-secret";
         let payload = b"livekit-webhook";
-        let signature = sdkwork_open_core::webhook::sign_hmac_sha256_hex(secret, payload);
+        let signature = webhook::sign_hmac_sha256_hex(secret, payload);
         verify_webhook_signature(secret, payload, &signature).expect("raw");
         verify_webhook_signature(secret, payload, &format!("Bearer {signature}")).expect("bearer");
         assert!(verify_webhook_signature(secret, b"tampered", &signature).is_err());
