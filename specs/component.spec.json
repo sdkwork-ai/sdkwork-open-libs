@@ -149,6 +149,7 @@
       "sdkwork-wechat-payment",
       "sdkwork-wechat-channels",
       "sdkwork-wechat",
+      "sdkwork-open-adyen",
       "sdkwork-open-alipay",
       "sdkwork-open-weibo",
       "sdkwork-open-x",

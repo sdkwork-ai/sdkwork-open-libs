@@ -9,6 +9,7 @@ members = [
     "crates/sdkwork-wechat-payment",
     "crates/sdkwork-wechat-channels",
     "crates/sdkwork-wechat",
+    "crates/sdkwork-open-adyen",
     "crates/sdkwork-open-alipay",
     "crates/sdkwork-open-weibo",
     "crates/sdkwork-open-x",
