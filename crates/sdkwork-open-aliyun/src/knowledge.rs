@@ -261,7 +261,7 @@ mod tests {
         assert_eq!(items[0].title.as_deref(), Some("A.md"));
         assert_eq!(items[0].content, "first");
         assert_eq!(items[0].score, Some(0.5));
-        assert_eq!(items[1].chunk_id, "c2-meta");
+        assert_eq!(items[1].chunk_id, "c2");
         assert_eq!(items[1].content, "second");
     }
 }
