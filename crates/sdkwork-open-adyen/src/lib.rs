@@ -148,9 +148,7 @@ pub struct AdyenOperationResponse {
 /// # Errors
 ///
 /// Returns an error message when the payload is not a JSON object.
-pub fn parse_operation_response(
-    response: &Value,
-) -> std::result::Result<AdyenOperationResponse, String> {
+pub fn parse_operation_response(response: &Value) -> Result<AdyenOperationResponse, String> {
     if !response.is_object() {
         return Err("Adyen response is not a JSON object".to_string());
     }
@@ -304,7 +302,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_operation_responses_and_redirects() -> std::result::Result<(), String> {
+    fn parses_operation_responses_and_redirects() -> Result<(), String> {
         let parsed = parse_operation_response(&json!({
             "pspReference": "psp_1",
             "resultCode": "Authorised",
