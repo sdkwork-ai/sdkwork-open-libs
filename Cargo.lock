@@ -3026,6 +3026,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-cloudflare"
+version = "0.4.0"
+dependencies = [
+ "percent-encoding",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sdkwork-open-core"
 version = "0.4.0"
 dependencies = [
