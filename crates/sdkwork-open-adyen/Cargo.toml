@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Adyen Checkout API endpoint metadata and webhook HMAC verification"
+description = "Adyen Checkout API endpoint metadata, response/webhook parsing, and webhook HMAC verification"
 
 [lib]
 name = "sdkwork_open_adyen"

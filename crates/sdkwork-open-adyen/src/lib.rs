@@ -3,7 +3,7 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use hmac::{Hmac, Mac as _};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::Sha256;
 
 type HmacSha256 = Hmac<Sha256>;
@@ -132,6 +132,139 @@ pub fn verify_webhook_hmac(hmac_key_hex: &str, item: &Value) -> bool {
     provided == expected
 }
 
+/// Normalized fields from an Adyen Checkout operation response.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdyenOperationResponse {
+    /// Adyen payment reference (`pspReference`) when reported.
+    pub psp_reference: Option<String>,
+    /// Vendor result/status (`resultCode` or `status`) when reported.
+    pub raw_status: Option<String>,
+    /// Redirect URL (`action.url`) for redirect-based payment methods.
+    pub redirect_url: Option<String>,
+}
+
+/// Extracts normalized fields from an Adyen Checkout operation response.
+///
+/// # Errors
+///
+/// Returns an error message when the payload is not a JSON object.
+pub fn parse_operation_response(
+    response: &Value,
+) -> std::result::Result<AdyenOperationResponse, String> {
+    if !response.is_object() {
+        return Err("Adyen response is not a JSON object".to_string());
+    }
+    let psp_reference = response
+        .get("pspReference")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    let raw_status = response
+        .get("resultCode")
+        .or_else(|| response.get("status"))
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let redirect_url = response
+        .pointer("/action/url")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    Ok(AdyenOperationResponse {
+        psp_reference,
+        raw_status,
+        redirect_url,
+    })
+}
+
+/// Maps an Adyen product key to its server-built paymentMethod object.
+///
+/// Returns `None` when the product requires the client-side
+/// `payment_method_payload` object instead.
+#[must_use]
+pub fn payment_method_for_scene(scene: &str) -> Option<Value> {
+    match scene.trim().to_ascii_lowercase().as_str() {
+        "adyen_ideal" => Some(json!({ "type": "ideal" })),
+        _ => None,
+    }
+}
+
+/// Extracts the standard-webhook notification items from an Adyen payload.
+#[must_use]
+pub fn webhook_items(payload: &Value) -> Vec<&Value> {
+    payload
+        .get("notificationItems")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|entry| entry.get("NotificationRequestItem"))
+                .filter(|item| item.is_object())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Builds the stable Adyen webhook event id from one notification item.
+#[must_use]
+pub fn event_id(item: &Value) -> Option<String> {
+    let psp_reference = item
+        .get("pspReference")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())?;
+    let event_code = item
+        .get("eventCode")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    Some(match event_code {
+        Some(event_code) => format!("{event_code}:{psp_reference}"),
+        None => psp_reference.to_owned(),
+    })
+}
+
+/// Maps an Adyen standard-webhook event to the normalized provider status.
+#[must_use]
+pub fn webhook_status(event_code: &str, success: bool) -> Option<&'static str> {
+    let status = match event_code.trim().to_ascii_uppercase().as_str() {
+        "AUTHORISATION" => {
+            if success {
+                "authorised"
+            } else {
+                "refused"
+            }
+        }
+        "CAPTURE" => {
+            if success {
+                "captured"
+            } else {
+                "capture_failed"
+            }
+        }
+        "CAPTURE_FAILED" => "capture_failed",
+        "CANCELLATION" => {
+            if success {
+                "cancelled"
+            } else {
+                "cancellation_failed"
+            }
+        }
+        "CANCELLATION_FAILED" => "cancellation_failed",
+        "REFUND" => {
+            if success {
+                "refund_succeeded"
+            } else {
+                "refund_failed"
+            }
+        }
+        "REFUND_FAILED" => "refund_failed",
+        _ => return None,
+    };
+    Some(status)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
@@ -168,6 +301,50 @@ mod tests {
         assert_eq!(headers[0].0, ADYEN_API_KEY_HEADER);
         assert_eq!(headers[0].1, "secret");
         assert_eq!(headers[1].0, ADYEN_IDEMPOTENCY_KEY_HEADER);
+    }
+
+    #[test]
+    fn parses_operation_responses_and_redirects() -> std::result::Result<(), String> {
+        let parsed = parse_operation_response(&json!({
+            "pspReference": "psp_1",
+            "resultCode": "Authorised",
+            "action": {"url": "https://test.adyen.com/hpp/redirect"}
+        }))?;
+        assert_eq!(parsed.psp_reference.as_deref(), Some("psp_1"));
+        assert_eq!(parsed.raw_status.as_deref(), Some("Authorised"));
+        assert_eq!(
+            parsed.redirect_url.as_deref(),
+            Some("https://test.adyen.com/hpp/redirect")
+        );
+        assert!(parse_operation_response(&json!([])).is_err());
+
+        let status =
+            parse_operation_response(&json!({"pspReference": "psp_2", "status": "received"}))?;
+        assert_eq!(status.raw_status.as_deref(), Some("received"));
+        Ok(())
+    }
+
+    #[test]
+    fn maps_payment_methods_webhook_items_and_statuses() {
+        assert_eq!(
+            payment_method_for_scene(" Adyen_Ideal "),
+            Some(json!({"type": "ideal"}))
+        );
+        assert_eq!(payment_method_for_scene("adyen_card"), None);
+
+        let payload = json!({
+            "notificationItems": [
+                {"NotificationRequestItem": {"pspReference": "psp_1", "eventCode": "AUTHORISATION", "success": "true"}},
+                {"Other": true}
+            ]
+        });
+        let items = webhook_items(&payload);
+        assert_eq!(items.len(), 1);
+        assert_eq!(event_id(items[0]).as_deref(), Some("AUTHORISATION:psp_1"));
+        assert_eq!(webhook_status("AUTHORISATION", true), Some("authorised"));
+        assert_eq!(webhook_status("CAPTURE", false), Some("capture_failed"));
+        assert_eq!(webhook_status("REFUND", false), Some("refund_failed"));
+        assert_eq!(webhook_status("ORDER_CLOSED", true), None);
     }
 
     #[test]
