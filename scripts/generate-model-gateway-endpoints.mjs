@@ -9,6 +9,8 @@ const sourcePaths = [
   path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'model_gateway.rs'),
   path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'openai.rs'),
   path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'anthropic.rs'),
+  path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'gemini.rs'),
+  path.join(repoRoot, 'crates', 'sdkwork-open-model', 'src', 'openrouter.rs'),
 ];
 const targets = [
   path.resolve(repoRoot, '..', 'sdkwork-cloudrouter', 'apps', 'sdkwork-cloudrouter-pc', 'packages', 'sdkwork-cloudrouter-pc-admin-upstream', 'src', 'generated', 'modelGatewayEndpoints.ts'),
@@ -44,7 +46,7 @@ function renderCatalog(target) {
   if (entries.length === 0) throw new Error('no model gateway endpoints found');
   const lines = [
     '// GENERATED FILE - DO NOT EDIT BY HAND.',
-    '// Source of truth: sdkwork-open-libs crates/sdkwork-open-model/src (model_gateway.rs, openai.rs, anthropic.rs).',
+    '// Source of truth: sdkwork-open-libs crates/sdkwork-open-model/src (model_gateway.rs, openai.rs, anthropic.rs, gemini.rs, openrouter.rs).',
     '// Regenerate: node scripts/generate-model-gateway-endpoints.mjs --write',
     '// Verify:     node scripts/generate-model-gateway-endpoints.mjs --check',
     '',

@@ -8,3 +8,9 @@ pub mod anthropic;
 pub mod model_gateway;
 /// OpenAI API endpoint metadata.
 pub mod openai;
+
+/// Google Gemini API endpoint metadata.
+pub mod gemini;
+
+/// OpenRouter endpoint metadata.
+pub mod openrouter;
