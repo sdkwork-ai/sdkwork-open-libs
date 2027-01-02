@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use chrono::{DateTime, Utc};
 use serde_json::{Map, Value, json};
 
 /// `alipay.trade.precreate` method name for scan-to-pay products.
@@ -104,6 +105,148 @@ pub fn unwrap_response_payload(method: &str, payload: Value) -> Result<Value, Al
         });
     }
     Ok(response)
+}
+
+/// Inputs for one Alipay trade `biz_content` object.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AlipayTradeBizContent<'a> {
+    /// Control-plane product key (`alipay_qr`, `alipay_pc`, `alipay_wap`, `alipay_app`, `alipay_jsapi`).
+    pub method_key: &'a str,
+    /// Merchant order number (`out_trade_no`).
+    pub out_trade_no: &'a str,
+    /// Decimal total amount at the currency scale.
+    pub total_amount: &'a str,
+    /// Human-readable subject.
+    pub subject: &'a str,
+    /// Tenant id written to `passback_params` when present.
+    pub tenant_id: Option<&'a str>,
+    /// Asynchronous notify URL.
+    pub notify_url: Option<&'a str>,
+    /// Browser return URL for page/wap products.
+    pub return_url: Option<&'a str>,
+    /// Buyer openid for `alipay_jsapi`.
+    pub buyer_id: Option<&'a str>,
+    /// Relative timeout expression such as `15m`.
+    pub timeout_express: Option<&'a str>,
+}
+
+/// Builds `biz_content` for the given Alipay trade product.
+///
+/// # Errors
+///
+/// Returns a message when the product key is unsupported or `alipay_jsapi`
+/// is missing its buyer id.
+pub fn build_trade_biz_content(input: &AlipayTradeBizContent<'_>) -> Result<Value, String> {
+    let mut biz_content = json!({
+        "out_trade_no": input.out_trade_no,
+        "total_amount": input.total_amount,
+        "subject": input.subject,
+    });
+    if let Some(tenant_id) = input.tenant_id {
+        biz_content["passback_params"] = json!(format!("tenant_id={tenant_id}"));
+    }
+    if let Some(notify_url) = input.notify_url {
+        biz_content["notify_url"] = json!(notify_url);
+    }
+    if let Some(timeout_express) = input.timeout_express {
+        biz_content["timeout_express"] = json!(timeout_express);
+    }
+    match input.method_key {
+        "alipay" | "alipay_qr" => {}
+        "alipay_pc" => {
+            biz_content["product_code"] = json!(PRODUCT_FAST_INSTANT_TRADE_PAY);
+            if let Some(return_url) = input.return_url {
+                biz_content["return_url"] = json!(return_url);
+            }
+        }
+        "alipay_wap" => {
+            biz_content["product_code"] = json!(PRODUCT_QUICK_WAP_WAY);
+            if let Some(return_url) = input.return_url {
+                biz_content["return_url"] = json!(return_url);
+            }
+        }
+        "alipay_app" => {}
+        "alipay_jsapi" => {
+            let buyer_id = input.buyer_id.ok_or_else(|| {
+                "alipay_jsapi requires metadata.buyer_id (buyer's openid)".to_string()
+            })?;
+            biz_content["buyer_id"] = json!(buyer_id);
+        }
+        other => {
+            return Err(format!("unsupported alipay method_key: {other}"));
+        }
+    }
+    Ok(biz_content)
+}
+
+/// Formats an expiry timestamp as an Alipay `timeout_express` (`Nm`) value.
+///
+/// # Errors
+///
+/// Returns a message when `expires_at` is not RFC 3339, is in the past, or is
+/// less than one minute in the future.
+pub fn timeout_express_until(
+    expires_at: Option<&str>,
+    now: DateTime<Utc>,
+) -> Result<Option<String>, String> {
+    let Some(expires_at) = expires_at.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    let expires_at = chrono::DateTime::parse_from_rfc3339(expires_at)
+        .map_err(|_| "expires_at must be an RFC3339 timestamp".to_string())?;
+    let remaining_seconds = (expires_at.with_timezone(&Utc) - now).num_seconds();
+    if remaining_seconds <= 0 {
+        return Err("expires_at must be in the future".to_string());
+    }
+    if remaining_seconds < 60 {
+        return Err("expires_at must be at least one minute in the future".to_string());
+    }
+    let minutes = remaining_seconds / 60;
+    Ok(Some(format!("{minutes}m")))
+}
+
+/// Normalized fields from an Alipay operation response.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AlipayOperationResponse {
+    /// Trade/refund/notify identifier.
+    pub native_id: String,
+    /// Refund/trade status or message fallback when allowed.
+    pub raw_status: Option<String>,
+}
+
+/// Extracts the trade id and status from an Alipay operation response.
+///
+/// `allow_message_status` controls whether `msg` can stand in for a status on
+/// non-refund-query operations.
+///
+/// # Errors
+///
+/// Returns a message when no trade/refund/notify id is present.
+pub fn parse_operation_response(
+    response: &Value,
+    allow_message_status: bool,
+) -> Result<AlipayOperationResponse, String> {
+    let native_id = response
+        .get("trade_no")
+        .and_then(Value::as_str)
+        .or_else(|| response.get("out_trade_no").and_then(Value::as_str))
+        .or_else(|| response.get("notify_id").and_then(Value::as_str))
+        .ok_or_else(|| "Alipay response is missing trade id".to_string())?
+        .to_owned();
+    let raw_status = response
+        .get("refund_status")
+        .or_else(|| response.get("trade_status"))
+        .and_then(Value::as_str)
+        .or_else(|| {
+            allow_message_status
+                .then(|| response.get("msg").and_then(Value::as_str))
+                .flatten()
+        })
+        .map(str::to_owned);
+    Ok(AlipayOperationResponse {
+        native_id,
+        raw_status,
+    })
 }
 
 /// Returns the first value for a form field name.
@@ -257,6 +400,78 @@ mod tests {
         assert_eq!(failed.method(), METHOD_TRADE_PRECREATE);
         assert_eq!(failed.response_code(), "40004/ACQ.TRADE_HAS_SUCCESS");
         assert!(failed.to_string().contains("trade already paid"));
+    }
+
+    #[test]
+    fn builds_trade_biz_content_for_each_product() {
+        let base = |method_key| AlipayTradeBizContent {
+            method_key,
+            out_trade_no: "OT-1",
+            total_amount: "12.34",
+            subject: "Order",
+            tenant_id: Some("100001"),
+            notify_url: Some("https://example.com/notify"),
+            return_url: Some("https://example.com/return"),
+            buyer_id: Some("buyer-1"),
+            timeout_express: Some("15m"),
+        };
+        let qr = build_trade_biz_content(&base("alipay_qr")).expect("qr biz");
+        assert_eq!(qr["out_trade_no"], json!("OT-1"));
+        assert_eq!(qr["total_amount"], json!("12.34"));
+        assert_eq!(qr["passback_params"], json!("tenant_id=100001"));
+        assert_eq!(qr["notify_url"], json!("https://example.com/notify"));
+        assert_eq!(qr["timeout_express"], json!("15m"));
+        assert!(qr.get("product_code").is_none());
+
+        let pc = build_trade_biz_content(&base("alipay_pc")).expect("pc biz");
+        assert_eq!(pc["product_code"], json!(PRODUCT_FAST_INSTANT_TRADE_PAY));
+        assert_eq!(pc["return_url"], json!("https://example.com/return"));
+        let wap = build_trade_biz_content(&base("alipay_wap")).expect("wap biz");
+        assert_eq!(wap["product_code"], json!(PRODUCT_QUICK_WAP_WAY));
+        let jsapi = build_trade_biz_content(&base("alipay_jsapi")).expect("jsapi biz");
+        assert_eq!(jsapi["buyer_id"], json!("buyer-1"));
+
+        let mut missing_buyer = base("alipay_jsapi");
+        missing_buyer.buyer_id = None;
+        assert!(build_trade_biz_content(&missing_buyer).is_err());
+        assert!(build_trade_biz_content(&base("unknown")).is_err());
+    }
+
+    #[test]
+    fn formats_timeout_express_against_the_supplied_clock() {
+        let now = chrono::DateTime::parse_from_rfc3339("2027-01-01T00:00:00Z")
+            .expect("now")
+            .with_timezone(&chrono::Utc);
+        assert_eq!(
+            timeout_express_until(Some("2027-01-01T00:15:30Z"), now),
+            Ok(Some("15m".to_string()))
+        );
+        assert_eq!(timeout_express_until(None, now), Ok(None));
+        assert!(timeout_express_until(Some("2026-12-31T23:59:00Z"), now).is_err());
+        assert!(timeout_express_until(Some("2027-01-01T00:00:30Z"), now).is_err());
+        assert!(timeout_express_until(Some("not-a-time"), now).is_err());
+    }
+
+    #[test]
+    fn parses_operation_responses_with_status_fallbacks() {
+        let response = json!({
+            "trade_no": "2027010122001",
+            "trade_status": "TRADE_SUCCESS",
+            "msg": "Success"
+        });
+        let parsed = parse_operation_response(&response, true).expect("parsed");
+        assert_eq!(parsed.native_id, "2027010122001");
+        assert_eq!(parsed.raw_status.as_deref(), Some("TRADE_SUCCESS"));
+
+        let msg_only =
+            parse_operation_response(&json!({"out_trade_no": "OT-1", "msg": "OK"}), true)
+                .expect("parsed msg fallback");
+        assert_eq!(msg_only.raw_status.as_deref(), Some("OK"));
+        let refund_query =
+            parse_operation_response(&json!({"notify_id": "N-1", "msg": "OK"}), false)
+                .expect("parsed refund query");
+        assert!(refund_query.raw_status.is_none());
+        assert!(parse_operation_response(&json!({}), true).is_err());
     }
 
     #[test]
