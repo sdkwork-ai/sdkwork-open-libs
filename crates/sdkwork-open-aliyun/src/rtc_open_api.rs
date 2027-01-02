@@ -173,7 +173,7 @@ pub fn build_signed_request(
         .collect::<Result<Vec<_>>>()?;
     Ok(AliyunRtcOpenApiRequest {
         method: "GET".into(),
-        endpoint: endpoint.to_string(),
+        endpoint: endpoint.trim_end_matches('/').to_string(),
         action: query.action.clone(),
         headers: vec![("Accept".into(), "application/json".into())],
         query: query_pairs,
