@@ -4,6 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
 use hmac::{Hmac, Mac as _};
+use sdkwork_open_core::webhook;
 use sdkwork_open_core::{Error, Result};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
