@@ -16,7 +16,7 @@ const defaultTarget = path.resolve(
   'apps',
   'sdkwork-messaging-pc',
   'packages',
-  'sdkwork-messaging-pc-admin-notify',
+  'sdkwork-messaging-pc-core',
   'src',
   'generated',
   'messagingProviderEndpoints.ts',

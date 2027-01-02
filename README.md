@@ -32,6 +32,19 @@ SDKWork 统一开放平台 Rust 客户端仓库：在一个多 crate 工作区�
 | `sdkwork-open-cloud` | 云计算能力契约（实例/启停/状态归一化） |
 | `sdkwork-open-storage` | 对象存储能力契约 |
 | `sdkwork-open-messaging` | 邮箱/短信消息能力契约 |
+| `sdkwork-open-push` | 云推送能力契约、统一结果与厂商注册表（平台/设备类型/凭证字段） |
+| `sdkwork-open-xiaomi` | 小米 MiPush v3 推送 |
+| `sdkwork-open-oppo` | OPPO Push 鉴权与通知单推 |
+| `sdkwork-open-vivo` | vivo Push 鉴权与单推 |
+| `sdkwork-open-honor` | 荣耀 Push Kit 服务端接入 |
+| `sdkwork-open-meizu` | 魅族 Flyme Push 签名推送 |
+| `sdkwork-open-webpush` | 标准 Web Push（VAPID + RFC 8291 aes128gcm） |
+| `sdkwork-open-wns` | Windows WNS Toast 推送 |
+| `sdkwork-open-apple::apns` | APNs HTTP/2 Token 推送（`ApnsClient`） |
+| `sdkwork-open-google::fcm` | FCM HTTP v1 推送（`FcmClient`） |
+| `sdkwork-open-huawei::push` | 华为 Push Kit（`HmsClient`） |
+| `sdkwork-open-aliyun::push` | 阿里云移动推送 EMAS（`AliyunPushClient`） |
+| `sdkwork-open-aws::sns` | Amazon SNS 移动推送（`SnsClient`） |
 | `sdkwork-open-rtc` | 实时音视频 Token 能力契约 |
 | `sdkwork-open-aws` | AWS SigV4、S3、SES、EC2 |
 | `sdkwork-open-aliyun` | 阿里云 RPC、OSS、ECS、短信、DirectMail、RTC |

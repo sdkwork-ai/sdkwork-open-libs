@@ -2,6 +2,26 @@
 
 WeChat coverage lives in [COVERAGE.md](COVERAGE.md). This file covers the v0.2.0 platform additions.
 
+## Cloud push capability and adapters
+
+| Crate | Provider / protocol | Typed surface | Verification |
+| --- | --- | --- | --- |
+| `sdkwork-open-push` | Provider-neutral registry and contracts | `PushProvider`, `PushSendRequest`, `PushNotification`, `PushDeliveryResult`, `provider_registry`, `provider_supports`, `providers_for_device` | registry coverage tests |
+| `sdkwork-open-apple` | APNs HTTP/2 token auth | `ApnsClient`, `ApnsClientConfig` | mock transport send + 410 invalid-token tests |
+| `sdkwork-open-google` | FCM HTTP v1 | `FcmClient::from_service_account`, service-account token provider | mock transport send + 404 invalid-token tests |
+| `sdkwork-open-huawei` | Huawei Push Kit v1 OAuth | `HmsClient`, `HmsCredentials` | token cache, refresh, payload tests |
+| `sdkwork-open-honor` | Honor Push Kit v1 OAuth | `HonorClient`, `HonorCredentials` | mock transport send test |
+| `sdkwork-open-xiaomi` | MiPush v3 regid form API | `XiaomiClient` | form encoding + `Authorization: key=` test |
+| `sdkwork-open-oppo` | OPPO Push v1 auth + unicast | `OppoClient`, `OppoCredentials` | SHA-256 auth + form message test |
+| `sdkwork-open-vivo` | vivo Push auth + single send | `VivoClient`, `VivoCredentials` | MD5 auth + send test |
+| `sdkwork-open-meizu` | Meizu signed form pushByPushId | `MeizuClient`, `MeizuCredentials` | MD5 sorted-param sign + form test |
+| `sdkwork-open-webpush` | RFC 8030/8291/8292 (VAPID, aes128gcm) | `WebPushClient`, `encrypt_web_push_payload`, `decrypt_web_push_payload` | encrypt/decrypt round-trip + VAPID request test |
+| `sdkwork-open-wns` | Windows WNS OAuth + toast XML | `WnsClient`, `WnsCredentials` | channel host validation + toast send test |
+| `sdkwork-open-aws` | Amazon SNS `Publish` JSON message | `SnsClient` | SigV4 + form publish test |
+| `sdkwork-open-aliyun` | Alibaba Cloud Mobile Push RPC | `AliyunPushClient` | signed RPC `Push` test |
+
+Known gaps: provider delivery-receipt webhook signature verification is not yet implemented here (client receipts are consumed by the messaging service); batch send APIs are exposed through the single-recipient `PushProvider` contract and fanned out by the consumer.
+
 ## sdkwork-open-core
 
 - HTTP transport trait + reqwest implementation, error model, token provider traits, static provider, query/multipart, PKCE, `generate_nonce`, mock transport.

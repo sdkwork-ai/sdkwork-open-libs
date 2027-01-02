@@ -297,6 +297,7 @@ mod tests {
     use super::*;
     use sdkwork_open_core::test_support::MockTransport;
     use sdkwork_open_push::{PushDeviceType, PushNotification, PushPlatform, PushTarget};
+    use serde_json::json;
 
     #[tokio::test]
     async fn authenticates_and_sends_oppo_unicast() {

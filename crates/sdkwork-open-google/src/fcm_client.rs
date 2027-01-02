@@ -298,7 +298,7 @@ mod tests {
     use super::*;
     use sdkwork_open_core::test_support::MockTransport;
     use sdkwork_open_core::{AccessToken, Result as OpenResult};
-    use sdkwork_open_push::{PushDeviceType, PushPlatform, PushTarget};
+    use sdkwork_open_push::{PushDeviceType, PushNotification, PushPlatform, PushTarget};
 
     struct StaticToken;
 
@@ -351,9 +351,12 @@ mod tests {
     #[tokio::test]
     async fn maps_not_found_to_invalid_token() {
         let transport = Arc::new(MockTransport::new());
-        transport
-            .push_json(&json!({"error": {"code": 404, "status": "NOT_FOUND", "message": "Requested entity was not found."}}))
-            .expect("response");
+        transport.push_response(
+            404,
+            serde_json::to_vec(&json!({"error": {"code": 404, "status": "NOT_FOUND", "message": "Requested entity was not found."}}))
+                .expect("json body"),
+            "application/json",
+        );
         let client = FcmClient::new_with_token_provider("demo", Arc::new(StaticToken), transport);
         let request = PushSendRequest {
             target: PushTarget {

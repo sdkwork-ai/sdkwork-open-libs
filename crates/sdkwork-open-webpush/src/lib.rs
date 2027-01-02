@@ -215,7 +215,7 @@ impl WebPushClient {
         // RFC 8291 section 3.4 key derivation.
         let mut prk_hmac = <Hmac<Sha256> as Mac>::new_from_slice(&auth_secret)
             .map_err(|_| Error::Crypto("invalid auth secret".to_string()))?;
-        prk_hmac.update(&ecdh_secret);
+        prk_hmac.update(ecdh_secret);
         let prk_key = prk_hmac.finalize().into_bytes();
         let mut info = Vec::with_capacity(19 + ua_bytes.len() + as_bytes.len());
         info.extend_from_slice(b"WebPush: info\0");
@@ -426,7 +426,7 @@ pub fn decrypt_web_push_payload(
     let ecdh_secret = shared.raw_secret_bytes();
     let mut prk_hmac = <Hmac<Sha256> as Mac>::new_from_slice(&auth_secret)
         .map_err(|_| Error::Crypto("invalid auth secret".to_string()))?;
-    prk_hmac.update(&ecdh_secret);
+    prk_hmac.update(ecdh_secret);
     let prk_key = prk_hmac.finalize().into_bytes();
     let mut info = Vec::with_capacity(19 + ua_bytes.len() + as_bytes.len());
     info.extend_from_slice(b"WebPush: info\0");

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - 2027-01-02
+
+- Added provider-neutral cloud push capability `sdkwork-open-push` with `PushProvider`, normalized `PushNotification`/`PushDeliveryResult`, platform/device-type vocabularies, and the built-in 12-provider registry with credential-field metadata.
+- Added official push adapters: APNs (`ApnsClient`), FCM HTTP v1 (`FcmClient`), Huawei Push Kit (`HmsClient`), Honor Push Kit (`HonorClient`), Xiaomi MiPush (`XiaomiClient`), OPPO Push (`OppoClient`), vivo Push (`VivoClient`), Meizu Flyme Push (`MeizuClient`), standards Web Push with VAPID and RFC 8291 aes128gcm (`WebPushClient`), Windows WNS (`WnsClient`), Amazon SNS (`SnsClient`), and Alibaba Cloud Mobile Push (`AliyunPushClient`).
+- Added `sdkwork-open-xiaomi`, `sdkwork-open-oppo`, `sdkwork-open-vivo`, `sdkwork-open-honor`, `sdkwork-open-meizu`, `sdkwork-open-webpush`, and `sdkwork-open-wns` workspace members, umbrella facade exports, mock-transport contract tests, coverage documentation, and component contract entries.
+- Fixed the LiveKit webhook helper to call `sdkwork-open-core::webhook` through the core crate path.
+
 ## 0.4.0 - 2027-01-01
 
 - Added provider-neutral cloud, object storage, messaging, and RTC capability crates (`sdkwork-open-cloud`, `sdkwork-open-storage`, `sdkwork-open-messaging`, `sdkwork-open-rtc`).
