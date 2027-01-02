@@ -17,10 +17,16 @@ const BATCH_GET_PATH: &str = "/cgi-bin/freepublish/batchget";
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct SubmitPublishResponse {
     /// Publication task id.
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::types::deserialize_string_or_number"
+    )]
     pub publish_id: String,
     /// Message data id.
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::types::deserialize_option_string_or_number"
+    )]
     pub msg_data_id: Option<String>,
 }
 
@@ -28,7 +34,10 @@ pub struct SubmitPublishResponse {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct PublishStatusResponse {
     /// Publication task id.
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::types::deserialize_string_or_number"
+    )]
     pub publish_id: String,
     /// 0 success, 1 publishing, 2/3/4 failures, 5/6 removed or blocked.
     #[serde(default)]
@@ -125,5 +134,33 @@ impl PublishApi {
             .api()
             .post(BATCH_GET_PATH, Query::new(), &body)
             .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn submit_response_accepts_string_and_numeric_identifiers() {
+        let text: SubmitPublishResponse =
+            serde_json::from_str(r#"{"publish_id":"PUBLISH_ID_1","msg_data_id":"MSG_1"}"#)
+                .expect("string identifiers");
+        assert_eq!(text.publish_id, "PUBLISH_ID_1");
+        assert_eq!(text.msg_data_id.as_deref(), Some("MSG_1"));
+
+        let numeric: SubmitPublishResponse =
+            serde_json::from_str(r#"{"publish_id":100000001,"msg_data_id":206227730}"#)
+                .expect("numeric identifiers");
+        assert_eq!(numeric.publish_id, "100000001");
+        assert_eq!(numeric.msg_data_id.as_deref(), Some("206227730"));
+    }
+
+    #[test]
+    fn submit_response_defaults_missing_identifiers() {
+        let missing: SubmitPublishResponse =
+            serde_json::from_str("{}").expect("missing identifiers");
+        assert!(missing.publish_id.is_empty());
+        assert!(missing.msg_data_id.is_none());
     }
 }

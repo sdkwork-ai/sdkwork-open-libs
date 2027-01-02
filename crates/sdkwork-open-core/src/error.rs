@@ -90,7 +90,7 @@ impl Error {
     #[must_use]
     pub fn is_token_invalid(&self) -> bool {
         match self {
-            Self::Api { errcode, .. } => matches!(*errcode, 40001 | 40014 | 42001),
+            Self::Api { errcode, .. } => matches!(*errcode, 40001 | 40014 | 41001 | 42001),
             Self::Provider { code, .. } => {
                 let lower = code.to_ascii_lowercase();
                 lower.contains("invalid_token")
@@ -106,7 +106,7 @@ impl Error {
     #[must_use]
     pub fn is_retryable(&self) -> bool {
         match self {
-            Self::Api { errcode, .. } => matches!(*errcode, -1 | 45009),
+            Self::Api { errcode, .. } => matches!(*errcode, -1 | 45002 | 45009),
             Self::Provider { status, .. } => matches!(status, Some(429 | 500 | 502 | 503 | 504)),
             _ => false,
         }
@@ -133,5 +133,22 @@ impl Error {
             message: message.into(),
             status,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_wechat_token_and_transient_errors() {
+        for code in [40001, 40014, 41001, 42001] {
+            assert!(Error::api(code, "token rejected").is_token_invalid());
+        }
+        assert!(!Error::api(40013, "invalid appid").is_token_invalid());
+        for code in [-1, 45002, 45009] {
+            assert!(Error::api(code, "busy").is_retryable());
+        }
+        assert!(!Error::api(40013, "invalid appid").is_retryable());
     }
 }
