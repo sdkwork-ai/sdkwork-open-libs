@@ -104,11 +104,7 @@ pub fn build_signed_request(
     let (token, _) = LiveKitRtcClient::new(config.api_key.clone(), config.api_secret.clone())
         .generate_api_token(issued_at, ttl_seconds)?;
     let mut params = Vec::new();
-    if let Some(room_id) = query
-        .room_id
-        .as_deref()
-        .filter(|value| !value.is_empty())
-    {
+    if let Some(room_id) = query.room_id.as_deref().filter(|value| !value.is_empty()) {
         params.push(("roomName".to_string(), room_id.to_string()));
     }
     if let Some(session_id) = query

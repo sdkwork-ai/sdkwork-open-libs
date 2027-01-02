@@ -130,11 +130,7 @@ pub fn build_signed_request(
     {
         params.push(("AppId".to_string(), app_id.to_string()));
     }
-    if let Some(room_id) = query
-        .room_id
-        .as_deref()
-        .filter(|value| !value.is_empty())
-    {
+    if let Some(room_id) = query.room_id.as_deref().filter(|value| !value.is_empty()) {
         params.push(("ChannelId".to_string(), room_id.to_string()));
     }
     if let Some(session_id) = query
@@ -147,8 +143,10 @@ pub fn build_signed_request(
     if let Some(cursor) = query.cursor.as_deref().filter(|value| !value.is_empty()) {
         params.push(("NextToken".to_string(), cursor.to_string()));
     }
-    let credentials =
-        AliyunCredentials::new(config.access_key_id.clone(), config.access_key_secret.clone());
+    let credentials = AliyunCredentials::new(
+        config.access_key_id.clone(),
+        config.access_key_secret.clone(),
+    );
     let signed_url = signed_rpc_get_url(
         config.endpoint.as_str(),
         config.version.as_str(),
@@ -239,9 +237,11 @@ mod tests {
         assert!(names.contains(&"AppId"));
         assert!(names.contains(&"AccessKeyId"));
         assert!(names.contains(&"Signature"));
-        assert!(!request
-            .query
-            .iter()
-            .any(|(_, value)| value.contains("SECRET_PROFILE")));
+        assert!(
+            !request
+                .query
+                .iter()
+                .any(|(_, value)| value.contains("SECRET_PROFILE"))
+        );
     }
 }

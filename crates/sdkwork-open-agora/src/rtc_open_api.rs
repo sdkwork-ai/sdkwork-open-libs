@@ -108,11 +108,7 @@ pub fn build_signed_request(
     {
         params.push(("appId".to_string(), app_id.to_string()));
     }
-    if let Some(room_id) = query
-        .room_id
-        .as_deref()
-        .filter(|value| !value.is_empty())
-    {
+    if let Some(room_id) = query.room_id.as_deref().filter(|value| !value.is_empty()) {
         params.push(("roomId".to_string(), room_id.to_string()));
     }
     if let Some(session_id) = query
