@@ -18,6 +18,7 @@
 
 pub mod client;
 pub mod config;
+pub mod gateway;
 pub mod models;
 pub mod provider;
 
@@ -26,6 +27,13 @@ pub use client::{
     sign_content, sign_params, sign_request_content, verify_notify_content, verify_signature,
 };
 pub use config::{ALIPAY_AUTH_BASE, ALIPAY_GATEWAY, ALIPAY_SANDBOX_GATEWAY, AlipayCredentials};
+pub use gateway::{
+    AlipayResponseError, METHOD_TRADE_APP_PAY, METHOD_TRADE_CREATE, METHOD_TRADE_PAGE_PAY,
+    METHOD_TRADE_PRECREATE, METHOD_TRADE_WAP_PAY, PRODUCT_FAST_INSTANT_TRADE_PAY,
+    PRODUCT_QUICK_WAP_WAY, canonical_form_payload, decode_html_entities, extract_pay_form,
+    form_field_value, form_fields_to_json, method_for_key, normalize_redirect_response,
+    unwrap_response_payload,
+};
 pub use models::{
     AlipayAppAuthToken, AlipayNotify, AlipayOAuthToken, AlipayTradePagePayRequest,
     AlipayTradePrecreateRequest, AlipayTradePrecreateResponse, AlipayTradeQueryResponse,

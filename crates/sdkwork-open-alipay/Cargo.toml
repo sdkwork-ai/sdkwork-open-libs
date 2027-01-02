@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Alipay open-platform client: RSA2 gateway signing, OAuth, ISV app_auth, trade payment, and notify verification"
+description = "Alipay open-platform client: RSA2 gateway signing, OAuth, ISV app_auth, trade payment, notify verification, and gateway form/envelope helpers"
 
 [lib]
 name = "sdkwork_open_alipay"
