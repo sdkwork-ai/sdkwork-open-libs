@@ -1,4 +1,4 @@
-//! ACME directory metadata, CA capability/CAA profiles, ARI certificate identifiers, and revocation reasons.
+//! ACME directory metadata, CA capability/CAA profiles, DNS-01 challenge helpers, ARI certificate identifiers, and revocation reasons.
 
 #![warn(missing_docs)]
 
@@ -7,10 +7,15 @@ pub use instant_acme;
 
 pub mod ari;
 pub mod caa;
+pub mod dns01;
 pub mod revoke;
 
 pub use ari::{
     CertificateIdentifierError, certificate_identifier_from_parts, certificate_identifier_from_pem,
+};
+pub use dns01::{
+    ACME_CHALLENGE_LABEL, dns_relative_record_name, dns01_record_name, dns01_txt_value,
+    normalize_dns_name, normalized_identifier_base,
 };
 pub use revoke::CertificateRevocationReason;
 
