@@ -40,6 +40,58 @@ pub const VOLCENGINE_ARK_ORIGIN: &str = "https://ark.cn-beijing.volces.com";
 pub const AWS_BEDROCK_RUNTIME_US_WEST_2_URL: &str =
     "https://bedrock-runtime.us-west-2.amazonaws.com";
 
+/// Whether an upstream base URL's path already carries the API version segment.
+///
+/// Recognised shapes:
+/// - the path ends with `/v1` (`/v1`, `/compatible-mode/v1`, `/openai/v1`);
+/// - the path ends with `/v1beta/openai` (Gemini's OpenAI-compatible face);
+/// - the final path segment is a bare version token (`/api/v3`, `/v2`,
+///   `/api/paas/v4`).
+///
+/// An empty path, or an opaque operator prefix such as `/dashscope-cn` or
+/// `/anthropic`, is not a version prefix: the inbound path must keep its
+/// `/v1`, which is what both the OpenAI SDK on a bare host and the Anthropic
+/// SDK on a surface prefix do.
+#[must_use]
+pub fn path_carries_version_prefix(path: &str) -> bool {
+    let path = path.trim_end_matches('/');
+    if path.is_empty() {
+        return false;
+    }
+    if path == "/v1" || path.ends_with("/v1") {
+        return true;
+    }
+    if path.ends_with("/v1beta/openai") {
+        return true;
+    }
+    let last = path.rsplit('/').next().unwrap_or_default();
+    let mut chars = last.chars();
+    matches!(chars.next(), Some('v'))
+        && chars.clone().count() > 0
+        && chars.all(|character| character.is_ascii_digit())
+}
+
+/// The path to dial for `inbound_path` when `base_url_path` is the base URL's
+/// path component.
+///
+/// Drops a leading `/v1` only when the base URL already carries a version
+/// prefix and the inbound path is exactly `/v1` or starts with `/v1/`;
+/// otherwise the inbound path is returned unchanged. The caller still
+/// concatenates `base_url + returned path`.
+#[must_use]
+pub fn upstream_path_without_version_duplication<'a>(
+    base_url_path: &str,
+    inbound_path: &'a str,
+) -> &'a str {
+    if path_carries_version_prefix(base_url_path)
+        && (inbound_path == "/v1" || inbound_path.starts_with("/v1/"))
+    {
+        inbound_path.strip_prefix("/v1").unwrap_or(inbound_path)
+    } else {
+        inbound_path
+    }
+}
+
 /// All model gateway endpoint constants in stable order.
 pub const MODEL_GATEWAY_ENDPOINTS: &[(&str, &str)] = &[
     (
@@ -96,6 +148,70 @@ pub const MODEL_GATEWAY_ENDPOINTS: &[(&str, &str)] = &[
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
     use super::*;
+
+    #[test]
+    fn recognises_every_published_openai_family_prefix() {
+        for path in [
+            "/v1",
+            "/compatible-mode/v1",
+            "/openai/v1",
+            "/api/v3",
+            "/v2",
+            "/api/paas/v4",
+            "/v1beta/openai",
+        ] {
+            assert!(
+                path_carries_version_prefix(path),
+                "{path} must be a version prefix"
+            );
+        }
+    }
+
+    #[test]
+    fn keeps_anthropic_surface_prefixes_and_bare_hosts_out() {
+        for path in [
+            "",
+            "/",
+            "/anthropic",
+            "/apps/anthropic",
+            "/api/anthropic",
+            "/step_plan",
+            "/dashscope-cn",
+        ] {
+            assert!(
+                !path_carries_version_prefix(path),
+                "{path} must not be treated as a version prefix"
+            );
+        }
+    }
+
+    #[test]
+    fn drops_the_inbound_v1_only_for_openai_family_bases() {
+        assert_eq!(
+            "/chat/completions",
+            upstream_path_without_version_duplication("/v1", "/v1/chat/completions")
+        );
+        assert_eq!(
+            "/chat/completions",
+            upstream_path_without_version_duplication("/api/v3", "/v1/chat/completions")
+        );
+        assert_eq!(
+            "/chat/completions",
+            upstream_path_without_version_duplication("/v1beta/openai", "/v1/chat/completions")
+        );
+        assert_eq!(
+            "/responses",
+            upstream_path_without_version_duplication("/api/paas/v4", "/v1/responses")
+        );
+        assert_eq!(
+            "/v1/messages",
+            upstream_path_without_version_duplication("/anthropic", "/v1/messages")
+        );
+        assert_eq!(
+            "/v1/chat/completions",
+            upstream_path_without_version_duplication("", "/v1/chat/completions")
+        );
+    }
 
     #[test]
     fn all_endpoints_are_https_and_unique() {
