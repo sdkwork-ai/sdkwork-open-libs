@@ -23,7 +23,7 @@ const PATH_SEGMENT_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b'/');
 
 /// Parsed RAGFlow response envelope.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct RagflowEnvelope {
     /// Vendor status code (`0` means success).
     pub code: i32,
