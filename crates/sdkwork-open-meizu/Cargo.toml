@@ -1,0 +1,30 @@
+[package]
+name = "sdkwork-open-meizu"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Meizu Flyme Push server client"
+
+[lib]
+name = "sdkwork_open_meizu"
+path = "src/lib.rs"
+
+[dependencies]
+sdkwork-open-core.workspace = true
+sdkwork-open-push.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+md-5.workspace = true
+hex.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+sdkwork-open-core = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

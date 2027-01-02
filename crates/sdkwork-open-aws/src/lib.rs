@@ -25,6 +25,10 @@ const AWS_ENCODE: &AsciiSet = &NON_ALPHANUMERIC
 
 /// S3 SigV4 presigned URL helpers.
 pub mod s3_presign;
+/// Amazon SNS mobile push adapter.
+pub mod sns;
+
+pub use sns::{AWS_SNS_PROVIDER_CODE, SnsClient};
 
 /// AWS credentials.
 #[derive(Clone)]

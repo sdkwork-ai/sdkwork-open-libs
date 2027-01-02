@@ -19,6 +19,7 @@
 
 pub mod client;
 pub mod fcm;
+pub mod fcm_client;
 pub mod identity;
 pub mod oauth;
 pub mod pay;
@@ -27,6 +28,7 @@ pub mod service_account;
 pub mod tts;
 
 pub use client::GoogleApiClient;
+pub use fcm_client::{FCM_PROVIDER_CODE, FcmClient};
 pub use identity::{GOOGLE_JWKS_URL, GoogleIdTokenClaims, GoogleIdTokenVerifier};
 pub use oauth::{GoogleOAuthClient, GoogleToken, GoogleUserInfo};
 pub use pay::{GooglePayPaymentData, GooglePayTokenization, parse_google_pay_payment_data};

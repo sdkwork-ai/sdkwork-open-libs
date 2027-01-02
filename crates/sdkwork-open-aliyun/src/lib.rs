@@ -17,6 +17,10 @@ pub mod tts;
 pub mod acs3;
 /// Alibaba Cloud model-gateway endpoint metadata.
 pub mod model_gateway;
+/// Alibaba Cloud Mobile Push (EMAS) client.
+pub mod push;
+
+pub use push::{ALIYUN_PUSH_ENDPOINT, ALIYUN_PUSH_PROVIDER_CODE, AliyunPushClient};
 
 use std::collections::BTreeMap;
 use std::fmt;

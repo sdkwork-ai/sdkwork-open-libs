@@ -7,3 +7,7 @@
 
 /// Huawei Cloud AppStage Knowledge Center protocol support.
 pub mod knowledge;
+/// Huawei Push Kit server adapter.
+pub mod push;
+
+pub use push::{HMS_PROVIDER_CODE, HMS_SEND_ORIGIN, HMS_TOKEN_URL, HmsClient, HmsCredentials};

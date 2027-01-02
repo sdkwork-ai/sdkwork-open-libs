@@ -46,20 +46,28 @@ pub use sdkwork_open_cloud as cloud;
 pub use sdkwork_open_core::{Error, HttpMethod, HttpRequest, HttpResponse, HttpTransport, Result};
 /// GitHub OAuth and REST client.
 pub use sdkwork_open_github as github;
+/// Honor Push Kit server client.
+pub use sdkwork_open_honor as honor;
 /// Huawei Cloud AppStage knowledge protocol helpers.
 pub use sdkwork_open_huawei as huawei;
 /// LiveKit RTC token adapter.
 pub use sdkwork_open_livekit as livekit;
 /// Mailgun email adapter.
 pub use sdkwork_open_mailgun as mailgun;
+/// Meizu Flyme Push server client.
+pub use sdkwork_open_meizu as meizu;
 /// Email/SMS messaging capability contracts.
 pub use sdkwork_open_messaging as messaging;
 /// Model-provider gateway endpoint metadata.
 pub use sdkwork_open_model as model;
+/// OPPO Push server client.
+pub use sdkwork_open_oppo as oppo;
 /// PayPal Orders client.
 pub use sdkwork_open_paypal as paypal;
 /// Postmark email adapter.
 pub use sdkwork_open_postmark as postmark;
+/// Provider-neutral cloud push contracts and registry.
+pub use sdkwork_open_push as push;
 /// Resend email adapter.
 pub use sdkwork_open_resend as resend;
 /// Real-time audio/video capability contracts.
@@ -74,5 +82,13 @@ pub use sdkwork_open_storage as storage;
 pub use sdkwork_open_stripe as stripe;
 /// Tencent Cloud TC3, COS, CVM, SMS, and SES client.
 pub use sdkwork_open_tencentcloud as tencentcloud;
+/// vivo Push server client.
+pub use sdkwork_open_vivo as vivo;
 /// Volcengine RTC token adapter.
 pub use sdkwork_open_volcengine as volcengine;
+/// Standards-based Web Push client (VAPID + aes128gcm).
+pub use sdkwork_open_webpush as webpush;
+/// Windows Push Notification Services client.
+pub use sdkwork_open_wns as wns;
+/// Xiaomi MiPush server client.
+pub use sdkwork_open_xiaomi as xiaomi;

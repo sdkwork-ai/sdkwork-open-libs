@@ -14,6 +14,7 @@
 #![warn(missing_docs)]
 
 pub mod apns;
+pub mod apns_client;
 pub mod app_store;
 pub mod config;
 pub mod identity;
@@ -21,6 +22,7 @@ pub mod jwt;
 pub mod pay;
 pub mod sign_in;
 
+pub use apns_client::{APNS_PROVIDER_CODE, ApnsClient, ApnsClientConfig};
 pub use app_store::{AppStoreEnvironment, AppStoreServerClient};
 pub use config::AppleKey;
 pub use identity::{APPLE_JWKS_URL, AppleIdTokenClaims, AppleIdTokenVerifier};

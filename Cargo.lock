@@ -1274,6 +1274,7 @@ dependencies = [
  "ff 0.13.1",
  "generic-array",
  "group 0.13.0",
+ "hkdf",
  "pem-rfc7468 0.7.0",
  "pkcs8 0.10.2",
  "rand_core 0.6.4",
@@ -1670,6 +1671,15 @@ dependencies = [
  "thiserror 2.0.30",
  "ureq",
  "windows-sys 0.60.2",
+]
+
+[[package]]
+name = "hkdf"
+version = "0.12.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b5f8eb2ad728638ea2c7d47a21db23b7b58a72ed6a38256b8a1849f15fbbdf7"
+dependencies = [
+ "hmac 0.12.1",
 ]
 
 [[package]]
@@ -3343,15 +3353,19 @@ dependencies = [
  "sdkwork-open-core",
  "sdkwork-open-github",
  "sdkwork-open-google",
+ "sdkwork-open-honor",
  "sdkwork-open-huawei",
  "sdkwork-open-livekit",
  "sdkwork-open-mailgun",
+ "sdkwork-open-meizu",
  "sdkwork-open-messaging",
  "sdkwork-open-meta",
  "sdkwork-open-model",
+ "sdkwork-open-oppo",
  "sdkwork-open-payment",
  "sdkwork-open-paypal",
  "sdkwork-open-postmark",
+ "sdkwork-open-push",
  "sdkwork-open-resend",
  "sdkwork-open-rtc",
  "sdkwork-open-sendgrid",
@@ -3359,9 +3373,13 @@ dependencies = [
  "sdkwork-open-storage",
  "sdkwork-open-stripe",
  "sdkwork-open-tencentcloud",
+ "sdkwork-open-vivo",
  "sdkwork-open-volcengine",
+ "sdkwork-open-webpush",
  "sdkwork-open-weibo",
+ "sdkwork-open-wns",
  "sdkwork-open-x",
+ "sdkwork-open-xiaomi",
  "sdkwork-wechat",
  "serde_json",
  "sha2 0.10.9",
@@ -3437,6 +3455,7 @@ dependencies = [
  "sdkwork-open-cloud",
  "sdkwork-open-core",
  "sdkwork-open-messaging",
+ "sdkwork-open-push",
  "sdkwork-open-rtc",
  "sdkwork-open-storage",
  "serde",
@@ -3460,11 +3479,13 @@ dependencies = [
 name = "sdkwork-open-apple"
 version = "0.4.0"
 dependencies = [
+ "async-trait",
  "base64 0.22.1",
  "p256 0.13.2",
  "rand 0.8.8",
  "rsa",
  "sdkwork-open-core",
+ "sdkwork-open-push",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -3484,6 +3505,7 @@ dependencies = [
  "sdkwork-open-cloud",
  "sdkwork-open-core",
  "sdkwork-open-messaging",
+ "sdkwork-open-push",
  "sdkwork-open-storage",
  "serde",
  "serde_json",
@@ -3603,6 +3625,7 @@ dependencies = [
  "rand 0.8.8",
  "rsa",
  "sdkwork-open-core",
+ "sdkwork-open-push",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -3621,13 +3644,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-honor"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "sdkwork-open-huawei"
 version = "0.4.0"
 dependencies = [
+ "async-trait",
  "percent-encoding",
  "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
  "serde_json",
  "tokio",
+ "url",
 ]
 
 [[package]]
@@ -3671,6 +3711,21 @@ dependencies = [
  "base64 0.22.1",
  "sdkwork-open-core",
  "sdkwork-open-messaging",
+ "serde_json",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "sdkwork-open-meizu"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "hex",
+ "md-5 0.10.6",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
  "serde_json",
  "tokio",
  "url",
@@ -3744,6 +3799,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-oppo"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "hex",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "sdkwork-open-payment"
 version = "0.4.0"
 dependencies = [
@@ -3772,6 +3842,17 @@ dependencies = [
  "async-trait",
  "sdkwork-open-core",
  "sdkwork-open-messaging",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "sdkwork-open-push"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "sdkwork-open-core",
+ "serde",
  "serde_json",
  "tokio",
 ]
@@ -3926,6 +4007,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-vivo"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "hex",
+ "md-5 0.10.6",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "sdkwork-open-volcengine"
 version = "0.4.0"
 dependencies = [
@@ -3953,11 +4048,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-webpush"
+version = "0.4.0"
+dependencies = [
+ "aes-gcm",
+ "async-trait",
+ "base64 0.22.1",
+ "hmac 0.12.1",
+ "p256 0.13.2",
+ "rand 0.8.8",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "sdkwork-open-weibo"
 version = "0.4.0"
 dependencies = [
  "rand 0.8.8",
  "sdkwork-open-core",
+ "serde",
+ "serde_json",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "sdkwork-open-wns"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
  "serde",
  "serde_json",
  "tokio",
@@ -3976,6 +4103,19 @@ dependencies = [
  "serde",
  "serde_json",
  "sha1 0.10.7",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "sdkwork-open-xiaomi"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
  "tokio",
  "url",
 ]

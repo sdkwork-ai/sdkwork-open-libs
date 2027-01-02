@@ -59,6 +59,14 @@ members = [
     "crates/sdkwork-open-huawei",
     "crates/sdkwork-open-model",
     "crates/sdkwork-open-openai",
+    "crates/sdkwork-open-push",
+    "crates/sdkwork-open-xiaomi",
+    "crates/sdkwork-open-oppo",
+    "crates/sdkwork-open-vivo",
+    "crates/sdkwork-open-honor",
+    "crates/sdkwork-open-meizu",
+    "crates/sdkwork-open-webpush",
+    "crates/sdkwork-open-wns",
 ]
 
 [workspace.package]
@@ -104,7 +112,7 @@ hex = "0.4"
 hmac = "0.12"
 md-5 = "0.10"
 chrono = "0.4"
-p256 = { version = "0.13", features = ["ecdsa", "pem", "pkcs8"] }
+p256 = { version = "0.13", features = ["ecdsa", "ecdh", "pem", "pkcs8"] }
 percent-encoding = "2.3"
 rand = "0.8"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
@@ -147,6 +155,14 @@ sdkwork-open-huawei = { path = "crates/sdkwork-open-huawei" }
 sdkwork-open-model = { path = "crates/sdkwork-open-model" }
 sdkwork-open-storage = { path = "crates/sdkwork-open-storage" }
 sdkwork-open-messaging = { path = "crates/sdkwork-open-messaging" }
+sdkwork-open-push = { path = "crates/sdkwork-open-push" }
+sdkwork-open-xiaomi = { path = "crates/sdkwork-open-xiaomi" }
+sdkwork-open-oppo = { path = "crates/sdkwork-open-oppo" }
+sdkwork-open-vivo = { path = "crates/sdkwork-open-vivo" }
+sdkwork-open-honor = { path = "crates/sdkwork-open-honor" }
+sdkwork-open-meizu = { path = "crates/sdkwork-open-meizu" }
+sdkwork-open-webpush = { path = "crates/sdkwork-open-webpush" }
+sdkwork-open-wns = { path = "crates/sdkwork-open-wns" }
 sdkwork-open-rtc = { path = "crates/sdkwork-open-rtc" }
 sdkwork-open-alipay = { path = "crates/sdkwork-open-alipay" }
 sdkwork-open-weibo = { path = "crates/sdkwork-open-weibo" }

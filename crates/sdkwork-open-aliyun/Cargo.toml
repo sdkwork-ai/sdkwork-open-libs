@@ -16,6 +16,7 @@ path = "src/lib.rs"
 sdkwork-open-core.workspace = true
 sdkwork-open-storage.workspace = true
 sdkwork-open-messaging.workspace = true
+sdkwork-open-push.workspace = true
 sdkwork-open-cloud.workspace = true
 async-trait.workspace = true
 serde.workspace = true
