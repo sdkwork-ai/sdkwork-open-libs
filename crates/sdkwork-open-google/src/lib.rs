@@ -21,6 +21,7 @@ pub mod client;
 pub mod identity;
 pub mod oauth;
 pub mod pay;
+pub mod scopes;
 pub mod service_account;
 pub mod tts;
 
