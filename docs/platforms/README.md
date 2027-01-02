@@ -3,6 +3,9 @@
 This repository unifies multiple open-platform clients under one Rust workspace. Each platform
 crate is independently consumable; only the facade crates compose platforms.
 
+Consumer migration and capability ownership are recorded in
+[../api/MIGRATION_STATUS.md](../api/MIGRATION_STATUS.md).
+
 | Platform | Crate | Auth / integration modes | Signing / transport highlights |
 | --- | --- | --- | --- |
 | WeChat (mini program, official account, channels) | `sdkwork-wechat-*` | Direct (`appid`+`secret`) and service provider (`component`/`authorizer` token) | `stable_token`, component tickets, AES-CBC callbacks, 1079-endpoint catalog |

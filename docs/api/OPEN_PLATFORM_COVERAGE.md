@@ -2,6 +2,9 @@
 
 WeChat coverage lives in [COVERAGE.md](COVERAGE.md). This file covers the v0.2.0 platform additions.
 
+Consumer migration and capability ownership are recorded in
+[MIGRATION_STATUS.md](MIGRATION_STATUS.md).
+
 ## Cloud push capability and adapters
 
 | Crate | Provider / protocol | Typed surface | Verification |

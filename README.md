@@ -80,6 +80,7 @@ SDKWork 统一开放平台 Rust 客户端仓库：在一个多 crate 工作区�
 
 - 微信：`sdkwork-wechat-protocol::catalog` 收录 1079 个官方接口（小程序 434、服务号 209、订阅号 135、视频号 49、开放平台 252），详见 [docs/api/COVERAGE.md](docs/api/COVERAGE.md)。
 - 其他平台：支付宝通过 `execute` / `execute_params` 支持任意网关方法；微博、X、Meta、Google、Apple 提供核心类型化方法 + 通用 REST 调用，详见 [docs/api/OPEN_PLATFORM_COVERAGE.md](docs/api/OPEN_PLATFORM_COVERAGE.md) 与 [docs/platforms/README.md](docs/platforms/README.md)。
+- 消费方收归与能力归属见 [docs/api/MIGRATION_STATUS.md](docs/api/MIGRATION_STATUS.md)。
 
 ## 使用示例
 
