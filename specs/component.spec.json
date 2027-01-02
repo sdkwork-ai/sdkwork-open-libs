@@ -168,6 +168,7 @@
       "sdkwork-open-onyx",
       "sdkwork-open-haystack",
       "sdkwork-open-huggingface",
+      "sdkwork-open-mqtt",
       "sdkwork-open-cloudflare",
       "sdkwork-open-dnspod",
       "sdkwork-open-acme",

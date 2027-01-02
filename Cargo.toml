@@ -53,6 +53,7 @@ members = [
     "crates/sdkwork-open-onyx",
     "crates/sdkwork-open-haystack",
     "crates/sdkwork-open-huggingface",
+    "crates/sdkwork-open-mqtt",
     "crates/sdkwork-open-weaviate",
     "crates/sdkwork-open-github",
     "crates/sdkwork-open-huawei",
@@ -107,6 +108,7 @@ p256 = { version = "0.13", features = ["ecdsa", "pem", "pkcs8"] }
 percent-encoding = "2.3"
 rand = "0.8"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+rumqttc = "0.24"
 rsa = { version = "0.9", features = ["sha2"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
