@@ -615,10 +615,19 @@ mod tests {
         assert_eq!(rtc_room_exists(&body), Some(true));
         assert_eq!(rtc_room_status(&body).as_deref(), Some("in_use"));
         assert_eq!(rtc_media_session_status(&body).as_deref(), Some("in_use"));
-        assert_eq!(rtc_recording_id(&body).as_deref(), Some("task-1"));
-        assert_eq!(rtc_recording_status(&body).as_deref(), Some("RUNNING"));
-        assert_eq!(rtc_recording_artifact_count(&body), Some(2));
-        assert_eq!(rtc_quality_sample_count(&body), Some(3));
+        let recording = serde_json::json!({
+            "Response": {
+                "TaskId": "task-1",
+                "TaskStatus": "RUNNING",
+                "StorageFileList": [{"FilePath": "a"}, {"FilePath": "b"}]
+            }
+        });
+        assert_eq!(rtc_recording_id(&recording).as_deref(), Some("task-1"));
+        assert_eq!(rtc_recording_status(&recording).as_deref(), Some("RUNNING"));
+        assert_eq!(rtc_recording_artifact_count(&recording), Some(2));
+        let quality =
+            serde_json::json!({"Response": {"Data": [{"Value": 1}, {"Value": 2}, {"Value": 3}]}});
+        assert_eq!(rtc_quality_sample_count(&quality), Some(3));
         let error = parse_rtc_error(&body);
         assert_eq!(
             error.as_ref().and_then(|error| error.code.as_deref()),
