@@ -176,7 +176,7 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
     use super::*;
     use sdkwork_open_core::test_support::MockTransport;
-    use sdkwork_open_push::{PushNotification, PushTarget};
+    use sdkwork_open_push::{PushDeviceType, PushNotification, PushTarget};
     use serde_json::json;
 
     #[tokio::test]
