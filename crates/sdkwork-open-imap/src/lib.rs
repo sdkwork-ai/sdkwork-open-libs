@@ -13,6 +13,7 @@ use futures_util::{Stream, StreamExt};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 use tokio_rustls::client::TlsStream;
+use tokio_rustls::rustls::crypto::aws_lc_rs;
 use tokio_rustls::rustls::pki_types::ServerName;
 use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 
@@ -111,7 +112,7 @@ pub struct ImapMailboxSyncResult {
 
 enum ImapSession {
     Plain(Session<TcpStream>),
-    Tls(Session<TlsStream<TcpStream>>),
+    Tls(Box<Session<TlsStream<TcpStream>>>),
 }
 
 impl ImapSession {
@@ -207,9 +208,14 @@ impl ImapClient {
         if config.use_tls {
             let mut root_store = RootCertStore::empty();
             root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-            let tls_config = ClientConfig::builder()
-                .with_root_certificates(root_store)
-                .with_no_client_auth();
+            let tls_config =
+                ClientConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+                    .with_safe_default_protocol_versions()
+                    .map_err(|error| {
+                        ImapError::Sync(format!("imap tls configuration failed: {error}"))
+                    })?
+                    .with_root_certificates(root_store)
+                    .with_no_client_auth();
             let connector = TlsConnector::from(Arc::new(tls_config));
             let host = config.host.clone();
             let server_name: ServerName<'static> = host
@@ -224,7 +230,7 @@ impl ImapClient {
                 .login(&config.username, password.as_str())
                 .await
                 .map_err(|(error, _)| ImapError::Sync(format!("imap login failed: {error}")))?;
-            return Ok((ImapSession::Tls(session), config));
+            return Ok((ImapSession::Tls(Box::new(session)), config));
         }
 
         let client = Client::new(tcp);
