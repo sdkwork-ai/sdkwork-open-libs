@@ -2,6 +2,7 @@
 
 use base64::Engine as _;
 use sdkwork_open_core::{Error, Result};
+use serde_json::Value as JsonValue;
 
 /// Materialized RTC OpenAPI query request.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -136,6 +137,339 @@ pub fn build_signed_request(
     })
 }
 
+/// Request-id field paths used in Agora RTC response envelopes.
+pub const AGORA_RTC_REQUEST_ID_PATHS: &[&[&str]] = &[
+    &["requestId"],
+    &["request_id"],
+    &["requestID"],
+    &["traceId"],
+    &["data", "requestId"],
+];
+
+/// Agora RTC provider error extracted from a response body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgoraRtcError {
+    /// Provider error code when present.
+    pub code: Option<String>,
+    /// Provider error message when present.
+    pub message: Option<String>,
+}
+
+fn rtc_result(body: &JsonValue) -> &JsonValue {
+    body.get("data")
+        .or_else(|| body.get("Data"))
+        .or_else(|| body.get("result"))
+        .or_else(|| body.get("Result"))
+        .unwrap_or(body)
+}
+
+/// Extracts an Agora RTC provider error from a response body.
+#[must_use]
+pub fn parse_rtc_error(body: &JsonValue) -> Option<AgoraRtcError> {
+    if let Some(error) = body.get("error").or_else(|| body.get("Error")) {
+        if error.is_object() {
+            return Some(AgoraRtcError {
+                code: first_string_from_paths(
+                    error,
+                    &[&["code"], &["Code"], &["errorCode"], &["errCode"]],
+                ),
+                message: first_string_from_paths(
+                    error,
+                    &[&["message"], &["Message"], &["msg"], &["reason"]],
+                ),
+            });
+        }
+        if let Some(message) = json_scalar_string(error) {
+            return Some(AgoraRtcError {
+                code: None,
+                message: Some(message),
+            });
+        }
+    }
+    let code = first_string_from_paths(
+        body,
+        &[
+            &["code"],
+            &["Code"],
+            &["errorCode"],
+            &["errCode"],
+            &["data", "code"],
+        ],
+    );
+    let message = first_string_from_paths(
+        body,
+        &[
+            &["message"],
+            &["Message"],
+            &["msg"],
+            &["reason"],
+            &["detail"],
+        ],
+    );
+    let success_false = first_bool_from_paths(body, &[&["success"], &["ok"]]) == Some(false);
+    let code_is_error = code.as_deref().is_some_and(|code| {
+        !matches!(
+            code.trim().to_ascii_lowercase().as_str(),
+            "0" | "200" | "ok" | "success"
+        )
+    });
+    (success_false || code_is_error).then_some(AgoraRtcError { code, message })
+}
+
+/// Extracts the request id from an Agora RTC response body.
+#[must_use]
+pub fn rtc_request_id(body: &JsonValue) -> Option<String> {
+    first_string_from_paths(body, AGORA_RTC_REQUEST_ID_PATHS)
+}
+
+/// Extracts the next page token/cursor from an Agora RTC response body.
+#[must_use]
+pub fn rtc_next_cursor(body: &JsonValue) -> Option<String> {
+    first_string_from_paths(
+        body,
+        &[
+            &["nextCursor"],
+            &["next_cursor"],
+            &["nextToken"],
+            &["nextPageToken"],
+            &["cursor"],
+            &["pageToken"],
+            &["data", "nextCursor"],
+            &["data", "nextToken"],
+            &["result", "nextCursor"],
+            &["result", "nextToken"],
+        ],
+    )
+}
+
+/// Extracts online participant ids from an Agora RTC room response.
+#[must_use]
+pub fn rtc_room_online_user_ids(body: &JsonValue) -> Vec<String> {
+    string_array_from_paths(
+        rtc_result(body),
+        &[
+            &["participants"][..],
+            &["users"][..],
+            &["onlineUsers"][..],
+            &["online_users"][..],
+            &["userList"][..],
+        ],
+    )
+}
+
+/// Extracts the online participant count, falling back to the participant id count.
+#[must_use]
+pub fn rtc_room_online_user_count(body: &JsonValue) -> Option<u64> {
+    first_u64_from_paths(
+        rtc_result(body),
+        &[
+            &["total"][..],
+            &["totalCount"][..],
+            &["count"][..],
+            &["userCount"][..],
+            &["onlineUserCount"][..],
+        ],
+    )
+    .or_else(|| {
+        let ids = rtc_room_online_user_ids(body);
+        (!ids.is_empty()).then_some(ids.len() as u64)
+    })
+}
+
+/// Extracts whether an Agora RTC room exists.
+#[must_use]
+pub fn rtc_room_exists(body: &JsonValue) -> Option<bool> {
+    first_bool_from_paths(
+        rtc_result(body),
+        &[
+            &["exists"][..],
+            &["roomExists"][..],
+            &["room", "exists"][..],
+        ],
+    )
+}
+
+/// Extracts the provider room status from an Agora RTC response.
+#[must_use]
+pub fn rtc_room_status(body: &JsonValue) -> Option<String> {
+    first_string_from_paths(
+        rtc_result(body),
+        &[
+            &["status"][..],
+            &["state"][..],
+            &["roomStatus"][..],
+            &["room", "status"][..],
+        ],
+    )
+}
+
+/// Extracts the provider media-session status from an Agora RTC response.
+#[must_use]
+pub fn rtc_media_session_status(body: &JsonValue) -> Option<String> {
+    first_string_from_paths(
+        rtc_result(body),
+        &[
+            &["status"][..],
+            &["state"][..],
+            &["sessionStatus"][..],
+            &["channelStatus"][..],
+        ],
+    )
+}
+
+/// Extracts the cloud recording task id from an Agora RTC response.
+#[must_use]
+pub fn rtc_recording_id(body: &JsonValue) -> Option<String> {
+    first_string_from_paths(
+        rtc_result(body),
+        &[
+            &["taskId"][..],
+            &["recordingId"][..],
+            &["resourceId"][..],
+            &["sid"][..],
+            &["id"][..],
+        ],
+    )
+}
+
+/// Extracts the cloud recording task status from an Agora RTC response.
+#[must_use]
+pub fn rtc_recording_status(body: &JsonValue) -> Option<String> {
+    first_string_from_paths(
+        rtc_result(body),
+        &[
+            &["status"][..],
+            &["taskStatus"][..],
+            &["recordingStatus"][..],
+        ],
+    )
+}
+
+/// Counts cloud recording artifacts in an Agora RTC response.
+#[must_use]
+pub fn rtc_recording_artifact_count(body: &JsonValue) -> Option<u64> {
+    first_array_len_from_paths(
+        rtc_result(body),
+        &[
+            &["files"][..],
+            &["recordFiles"][..],
+            &["artifacts"][..],
+            &["recordings"][..],
+        ],
+    )
+}
+
+/// Counts real-time quality samples in an Agora RTC response.
+#[must_use]
+pub fn rtc_quality_sample_count(body: &JsonValue) -> Option<u64> {
+    first_array_len_from_paths(
+        rtc_result(body),
+        &[
+            &["samples"][..],
+            &["metrics"][..],
+            &["qualityMetrics"][..],
+            &["data"][..],
+        ],
+    )
+}
+
+fn get_path<'a>(value: &'a JsonValue, path: &[&str]) -> Option<&'a JsonValue> {
+    let mut current = value;
+    for segment in path {
+        current = current
+            .as_array()
+            .and_then(|items| {
+                segment
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|index| items.get(index))
+            })
+            .or_else(|| current.get(*segment))?;
+    }
+    Some(current)
+}
+
+fn first_string_from_paths(value: &JsonValue, paths: &[&[&str]]) -> Option<String> {
+    paths
+        .iter()
+        .filter_map(|path| get_path(value, path))
+        .find_map(json_scalar_string)
+}
+
+fn json_scalar_string(value: &JsonValue) -> Option<String> {
+    match value {
+        JsonValue::String(value) => Some(value.trim().to_string()),
+        JsonValue::Number(value) => Some(value.to_string()),
+        JsonValue::Bool(value) => Some(value.to_string()),
+        _ => None,
+    }
+    .filter(|value| !value.is_empty())
+}
+
+fn first_u64_from_paths(value: &JsonValue, paths: &[&[&str]]) -> Option<u64> {
+    paths
+        .iter()
+        .filter_map(|path| get_path(value, path))
+        .find_map(|value| {
+            value
+                .as_u64()
+                .or_else(|| value.as_str().and_then(|value| value.parse::<u64>().ok()))
+        })
+}
+
+fn first_bool_from_paths(value: &JsonValue, paths: &[&[&str]]) -> Option<bool> {
+    paths
+        .iter()
+        .filter_map(|path| get_path(value, path))
+        .find_map(|value| {
+            value.as_bool().or_else(|| {
+                value
+                    .as_str()
+                    .and_then(|value| match value.trim().to_ascii_lowercase().as_str() {
+                        "true" | "1" | "yes" => Some(true),
+                        "false" | "0" | "no" => Some(false),
+                        _ => None,
+                    })
+            })
+        })
+}
+
+fn first_array_len_from_paths(value: &JsonValue, paths: &[&[&str]]) -> Option<u64> {
+    paths
+        .iter()
+        .filter_map(|path| get_path(value, path))
+        .find_map(|value| value.as_array().map(|items| items.len() as u64))
+}
+
+fn string_array_from_paths(value: &JsonValue, paths: &[&[&str]]) -> Vec<String> {
+    paths
+        .iter()
+        .filter_map(|path| get_path(value, path))
+        .find_map(|value| value.as_array())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| {
+                    json_scalar_string(item).or_else(|| {
+                        first_string_from_paths(
+                            item,
+                            &[
+                                &["UserId"][..],
+                                &["UserID"][..],
+                                &["Uid"][..],
+                                &["uid"][..],
+                                &["id"][..],
+                                &["identity"][..],
+                                &["participantId"][..],
+                                &["UserName"][..],
+                            ],
+                        )
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
@@ -186,5 +520,43 @@ mod tests {
             .expect("authorization header");
         assert!(authorization.starts_with("Basic "));
         assert!(!authorization.contains("customer-secret"));
+    }
+
+    #[test]
+    fn parses_agora_response_fields_errors_and_cursors() {
+        let body = serde_json::json!({
+            "data": {
+                "requestId": "req-1",
+                "nextCursor": "cursor-2",
+                "participants": [{"uid": "u1"}, {"uid": "u2"}],
+                "total": "2",
+                "exists": "true",
+                "status": "active"
+            }
+        });
+        assert!(parse_rtc_error(&body).is_none());
+        assert_eq!(rtc_request_id(&body).as_deref(), Some("req-1"));
+        assert_eq!(rtc_next_cursor(&body).as_deref(), Some("cursor-2"));
+        assert_eq!(rtc_room_online_user_ids(&body), vec!["u1", "u2"]);
+        assert_eq!(rtc_room_online_user_count(&body), Some(2));
+        assert_eq!(rtc_room_exists(&body), Some(true));
+        assert_eq!(rtc_room_status(&body).as_deref(), Some("active"));
+        assert_eq!(rtc_media_session_status(&body).as_deref(), Some("active"));
+        let recording = serde_json::json!({"data": {"taskId": "rec-1", "taskStatus": "RUNNING", "files": [{}, {}]}});
+        assert_eq!(rtc_recording_id(&recording).as_deref(), Some("rec-1"));
+        assert_eq!(rtc_recording_status(&recording).as_deref(), Some("RUNNING"));
+        assert_eq!(rtc_recording_artifact_count(&recording), Some(2));
+        let quality = serde_json::json!({"result": {"samples": [{}, {}, {}]}});
+        assert_eq!(rtc_quality_sample_count(&quality), Some(3));
+        let error =
+            serde_json::json!({"success": false, "error": {"code": "E1", "message": "bad"}});
+        let parsed = parse_rtc_error(&error);
+        assert!(parsed.is_some());
+        if let Some(parsed) = parsed {
+            assert_eq!(parsed.code.as_deref(), Some("E1"));
+            assert_eq!(parsed.message.as_deref(), Some("bad"));
+        }
+        assert!(parse_rtc_error(&serde_json::json!({"code": "500", "message": "oops"})).is_some());
+        assert!(parse_rtc_error(&serde_json::json!({"success": true, "code": "200"})).is_none());
     }
 }
